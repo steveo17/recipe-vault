@@ -49,10 +49,13 @@
         <option value="ALL">All Categories</option>
       </select>
       <select id="sourceFilter" class="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-700 shadow-sm focus:border-amber-600 focus:outline-none">
-        <option value="ALL">All Sources</option>
+        <option value="ALL">All File Types</option>
         <option value="Handwritten">Handwritten (OCR)</option>
         <option value="PDF">PDF</option>
         <option value="Google Doc">Google Doc</option>
+      </select>
+      <select id="publicationFilter" class="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-700 shadow-sm focus:border-amber-600 focus:outline-none">
+        <option value="ALL">All Publications</option>
       </select>
     </div>
     <div id="activeTagBar" class="hidden mt-3 flex items-center gap-2 text-xs text-stone-600">
@@ -234,12 +237,21 @@
       const query = document.getElementById("searchInput").value.trim().toLowerCase();
       const cat = document.getElementById("categoryFilter").value;
       const src = document.getElementById("sourceFilter").value;
+      const pubSelect = document.getElementById("publicationFilter");
+      const currentPub = pubSelect.value;
+      const publications = [...new Set(allRecipes.map(r => (r.sourcePublication || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      pubSelect.innerHTML = `<option value="ALL">All Publications</option>` + publications.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+      if ([...pubSelect.options].some(o => o.value === currentPub)) {
+        pubSelect.value = currentPub;
+      }
+      const pub = pubSelect.value;
       const grid = document.getElementById("recipeGrid");
       const empty = document.getElementById("emptyState");
 
       const filtered = allRecipes.filter(r => {
         if (cat !== "ALL" && (r.category || "") !== cat) return false;
         if (src !== "ALL" && (r.sourceType || "") !== src) return false;
+        if (pub !== "ALL" && (r.sourcePublication || "") !== pub) return false;
         if (selectedTag && !(r.tags || []).some(t => t.toLowerCase() === selectedTag.toLowerCase())) return false;
         if (!query) return true;
 
@@ -398,6 +410,7 @@
     document.getElementById("searchInput").addEventListener("input", renderRecipes);
     document.getElementById("categoryFilter").addEventListener("change", renderRecipes);
     document.getElementById("sourceFilter").addEventListener("change", renderRecipes);
+    document.getElementById("publicationFilter").addEventListener("change", renderRecipes);
     document.getElementById("refreshBtn").addEventListener("click", loadRecipes);
     document.getElementById("clearTagBtn").addEventListener("click", () => setTagFilter(""));
 
