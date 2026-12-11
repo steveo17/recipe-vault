@@ -100,11 +100,14 @@
           </div>
           <h2 id="modalTitle" class="text-xl font-bold text-stone-900"></h2>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
+          <button id="wakeLockBtn" type="button" aria-pressed="false" class="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition">
+            Keep Screen Awake
+          </button>
           <a id="modalHeaderSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition">
             Original Site
           </a>
-          <button id="closeModalBtn" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 text-sm font-semibold">
+          <button id="closeModalBtn" type="button" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 text-sm font-semibold">
             Close
           </button>
         </div>
@@ -454,12 +457,111 @@
       }
     });
 
-    document.getElementById("closeModalBtn").addEventListener("click", () => {
-      document.getElementById("recipeModal").classList.add("hidden");
+    let wakeLockSentinel = null;
+    let wakeLockDesired = false;
+
+    function syncWakeLockButton(labelText, active) {
+      const btn = document.getElementById("wakeLockBtn");
+      if (!btn) return;
+      btn.textContent = labelText;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.classList.toggle("bg-amber-600", active);
+      btn.classList.toggle("text-white", active);
+      btn.classList.toggle("border-amber-600", active);
+      btn.classList.toggle("hover:bg-amber-700", active);
+      btn.classList.toggle("bg-white", !active);
+      btn.classList.toggle("text-stone-700", !active);
+      btn.classList.toggle("border-stone-300", !active);
+      btn.classList.toggle("hover:bg-stone-50", !active);
+    }
+
+    async function requestScreenWakeLock() {
+      if (!("wakeLock" in navigator) || typeof navigator.wakeLock.request !== "function") {
+        wakeLockDesired = false;
+        syncWakeLockButton("Wake Lock Unsupported", false);
+        return;
+      }
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockDesired = true;
+        syncWakeLockButton("Screen Awake: On", true);
+        wakeLockSentinel.addEventListener("release", () => {
+          wakeLockSentinel = null;
+          if (!wakeLockDesired) {
+            syncWakeLockButton("Keep Screen Awake", false);
+          }
+        });
+      } catch (err) {
+        wakeLockDesired = false;
+        wakeLockSentinel = null;
+        syncWakeLockButton("Keep Screen Awake", false);
+      }
+    }
+
+    async function releaseScreenWakeLock(resetDesired = true) {
+      if (resetDesired) {
+        wakeLockDesired = false;
+      }
+      if (wakeLockSentinel) {
+        try {
+          await wakeLockSentinel.release();
+        } catch (err) {
+          // Ignore release errors when already released
+        }
+        wakeLockSentinel = null;
+      }
+      if (resetDesired) {
+        syncWakeLockButton("Keep Screen Awake", false);
+      }
+    }
+
+    function closeRecipeModal() {
+      const modal = document.getElementById("recipeModal");
+      if (modal && !modal.classList.contains("hidden")) {
+        modal.classList.add("hidden");
+      }
+      releaseScreenWakeLock(true);
+    }
+
+    document.getElementById("modalIngredients").addEventListener("change", e => {
+      const cb = e.target.closest(".ing-check");
+      if (!cb) return;
+      const row = cb.closest("li");
+      const textEl = row ? row.querySelector(".ingredient-text") : null;
+      if (textEl) {
+        textEl.classList.toggle("line-through", cb.checked);
+        textEl.classList.toggle("text-stone-400", cb.checked);
+      }
     });
+
+    document.getElementById("wakeLockBtn").addEventListener("click", async () => {
+      if (wakeLockDesired || wakeLockSentinel) {
+        await releaseScreenWakeLock(true);
+      } else {
+        await requestScreenWakeLock();
+      }
+    });
+
+    document.addEventListener("visibilitychange", async () => {
+      const modalOpen = !document.getElementById("recipeModal").classList.contains("hidden");
+      if (document.visibilityState === "visible" && modalOpen && wakeLockDesired && !wakeLockSentinel) {
+        await requestScreenWakeLock();
+      } else if (document.visibilityState === "hidden" && wakeLockSentinel) {
+        await releaseScreenWakeLock(false);
+      }
+    });
+
+    document.getElementById("closeModalBtn").addEventListener("click", closeRecipeModal);
+
     document.getElementById("recipeModal").addEventListener("click", e => {
       if (e.target.id === "recipeModal") {
-        document.getElementById("recipeModal").classList.add("hidden");
+        closeRecipeModal();
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeRecipeModal();
       }
     });
 
