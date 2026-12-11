@@ -1,7 +1,7 @@
 [
   {
     "title": "Sourdough Pizza",
-    "category": "Pizza & Dough",
+    "category": "Pizza",
     "prep_time": "Not specified",
     "cook_time": "7 minutes",
     "ingredients": [
@@ -72,7 +72,7 @@
   },
   {
     "title": "The OFFICIAL 7-ingredient Pesto Genovese recipe directly from the Consortium in Italy",
-    "category": "Sauce",
+    "category": "Sauces & Seasoning",
     "prep_time": "15 minutes",
     "cook_time": "0 minutes",
     "ingredients": [
@@ -154,7 +154,7 @@
   },
   {
     "title": "Master Pizza Example",
-    "category": "Pizza & Dough",
+    "category": "Pizza",
     "prep_time": "",
     "cook_time": "",
     "ingredients": [
@@ -180,7 +180,7 @@
   },
   {
     "title": "Garlic Knots",
-    "category": "Bread & Dough",
+    "category": "Bread",
     "prep_time": "8 hours 0 minutes",
     "cook_time": "25 minutes",
     "ingredients": [
@@ -221,7 +221,7 @@
   },
   {
     "title": "Tomato Pesto Sauce",
-    "category": "Sauce",
+    "category": "Sauces & Seasoning",
     "prep_time": "Not specified",
     "cook_time": "Not specified",
     "ingredients": [
@@ -295,7 +295,7 @@
   },
   {
     "title": "Best Ever Healthy Banana Bread",
-    "category": "Banana Bread, Bread, Breakfast, Healthy Snack",
+    "category": "Bread",
     "prep_time": "10 minutes",
     "cook_time": "1 hour",
     "ingredients": [
@@ -337,7 +337,7 @@
   },
   {
     "title": "Green Chile Chicken Pozole",
-    "category": "Dinner",
+    "category": "Entrees",
     "prep_time": "15 minutes",
     "cook_time": "45 minutes",
     "ingredients": [
@@ -388,7 +388,7 @@
   },
   {
     "title": "Greek Stu\ufb00ed Chicken",
-    "category": "Main Course",
+    "category": "Entrees",
     "prep_time": "20 MINS",
     "cook_time": "25 minutes",
     "ingredients": [
@@ -428,7 +428,7 @@
   },
   {
     "title": "Egg Roll Bowls",
-    "category": "Meals & Cooking > Recipes",
+    "category": "Entrees",
     "prep_time": "10 MINS",
     "cook_time": "25 MINS",
     "ingredients": [
@@ -467,7 +467,7 @@
   },
   {
     "title": "Buffalo Chicken Meatballs",
-    "category": "Appetizer",
+    "category": "Appetizers",
     "prep_time": "15 mins",
     "cook_time": "20 mins",
     "ingredients": [
@@ -506,7 +506,7 @@
   },
   {
     "title": "Chicken Tagine with Olives",
-    "category": "Dinner, Main Course",
+    "category": "Entrees",
     "prep_time": "10 mins",
     "cook_time": "45 mins",
     "ingredients": [
@@ -673,7 +673,7 @@
   },
   {
     "title": "Holy Grail Sourdough Pizza Dough",
-    "category": "Pizza & Dough",
+    "category": "Pizza",
     "prep_time": "30 minutes",
     "cook_time": "Varies",
     "ingredients": [
@@ -753,7 +753,7 @@
   },
   {
     "title": "Beginner Sourdough Bread",
-    "category": "Bread & Dough",
+    "category": "Bread",
     "prep_time": "Varies (includes bulk fermentation)",
     "cook_time": "40-45 minutes",
     "ingredients": [
@@ -832,7 +832,7 @@
   },
   {
     "title": "Salted Dark Chocolate Brownies",
-    "category": "Desserts",
+    "category": "Sauces & Seasoning",
     "prep_time": "45 minutes",
     "cook_time": "20-25 minutes",
     "ingredients": [
@@ -960,7 +960,7 @@
   },
   {
     "title": "Sicilian-Style Whole Orange Cake",
-    "category": "Cakes",
+    "category": "Entrees",
     "prep_time": "Not specified",
     "cook_time": "1 hour and 15 minutes",
     "ingredients": [
@@ -1072,7 +1072,7 @@
   },
   {
     "title": "",
-    "category": "",
+    "category": "Breakfast",
     "prep_time": "",
     "cook_time": "",
     "ingredients": [],
@@ -1123,7 +1123,7 @@
   },
   {
     "title": "Rosemary salt",
-    "category": "Condiments",
+    "category": "Sauces & Seasoning",
     "prep_time": "",
     "cook_time": "",
     "ingredients": [
@@ -1240,7 +1240,7 @@
   },
   {
     "title": "Instant Pot Turkey Meatball and Ditalini Soup",
-    "category": "Dinner",
+    "category": "Entrees",
     "prep_time": "20 mins",
     "cook_time": "35 mins",
     "ingredients": [
@@ -1292,7 +1292,7 @@
   },
   {
     "title": "Chicken Tortilla Soup",
-    "category": "Soup",
+    "category": "Entrees",
     "prep_time": "10 min",
     "cook_time": "25 min",
     "ingredients": [
@@ -1332,7 +1332,7 @@
   },
   {
     "title": "Brown Butter Apple Cinnamon Muffins",
-    "category": "Baking",
+    "category": "Breakfast",
     "prep_time": "15 minutes",
     "cook_time": "20 minutes",
     "ingredients": [
@@ -1375,7 +1375,7 @@
   },
   {
     "title": "Ground Turkey Meatloaf and Pasta Sauce",
-    "category": "Main Dish",
+    "category": "Entrees",
     "prep_time": "15 minutes",
     "cook_time": "45 minutes",
     "ingredients": [
@@ -1449,7 +1449,7 @@
   },
   {
     "title": "Olive Garden Copycat Zuppa Toscana",
-    "category": "Soup",
+    "category": "Entrees",
     "prep_time": "Unknown",
     "cook_time": "Unknown",
     "ingredients": [
@@ -1491,7 +1491,7 @@
   },
   {
     "title": "Joe Dough",
-    "category": "Pizza & Dough",
+    "category": "Pizza",
     "prep_time": "15 minutes",
     "cook_time": "0 minutes",
     "ingredients": [
@@ -1533,7 +1533,7 @@
   },
   {
     "title": "Zucchini Quiche",
-    "category": "Main Dish",
+    "category": "Entrees",
     "prep_time": "Not specified",
     "cook_time": "45-60 min.",
     "ingredients": [
@@ -1574,7 +1574,7 @@
   },
   {
     "title": "Mom\u2019s Broccoli-rabe",
-    "category": "Side Dish",
+    "category": "Sides",
     "prep_time": "5 minutes",
     "cook_time": "10 minutes",
     "ingredients": [
@@ -1607,7 +1607,7 @@
   },
   {
     "title": "Perfect Roast Chicken",
-    "category": "Main Course",
+    "category": "Entrees",
     "prep_time": "20 min",
     "cook_time": "1 hr 30 min",
     "ingredients": [
@@ -1649,7 +1649,7 @@
   },
   {
     "title": "Kid-Friendly Pasta Salad",
-    "category": "Salad",
+    "category": "Sides",
     "prep_time": "15 min",
     "cook_time": "20 min",
     "ingredients": [
@@ -1770,7 +1770,7 @@
   },
   {
     "title": "Cracker Barrel's Hashbrowns Casserole - Copycat",
-    "category": "Casserole",
+    "category": "Entrees",
     "prep_time": "Not specified",
     "cook_time": "45 minutes",
     "ingredients": [
@@ -1801,7 +1801,7 @@
   },
   {
     "title": "Meatballs",
-    "category": "Main Course",
+    "category": "Entrees",
     "prep_time": "15 minutes",
     "cook_time": "20 minutes",
     "ingredients": [
@@ -1866,7 +1866,7 @@
   },
   {
     "title": "Roasted Sweet-Potato Casserole with Praline Streusel",
-    "category": "Side Dish",
+    "category": "Entrees",
     "prep_time": "",
     "cook_time": "1 hour and 45 minutes",
     "ingredients": [
@@ -1905,7 +1905,7 @@
   },
   {
     "title": "SWEET AND SOUR MEAT LOAF",
-    "category": "Main Dish",
+    "category": "Entrees",
     "prep_time": "Not specified",
     "cook_time": "1 hour",
     "ingredients": [
@@ -1943,7 +1943,7 @@
   },
   {
     "title": "Pasta Fagioli Soup",
-    "category": "Soup",
+    "category": "Entrees",
     "prep_time": "15 minutes",
     "cook_time": "50 minutes",
     "ingredients": [
@@ -2088,7 +2088,7 @@
   },
   {
     "title": "Date & Nut Bread",
-    "category": "Bread & Dough",
+    "category": "Bread",
     "prep_time": "",
     "cook_time": "1 1/4 to 1 1/2 hrs or more",
     "ingredients": [

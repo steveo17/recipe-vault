@@ -2,7 +2,7 @@ import io
 import json
 import os
 import time
-from typing import List
+from typing import List, Literal
 from docx import Document
 from google import genai
 from google.genai import types
@@ -16,7 +16,16 @@ from pypdf import PdfReader
 
 class RecipeSchema(BaseModel):
     title: str
-    category: str
+    category: Literal[
+        "Pizza",
+        "Bread",
+        "Desserts",
+        "Breakfast",
+        "Appetizers",
+        "Sides",
+        "Entrees",
+        "Sauces & Seasoning",
+    ]
     prep_time: str
     cook_time: str
     ingredients: List[str]
