@@ -58,6 +58,12 @@
       <select id="publicationFilter" class="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-700 shadow-sm focus:border-amber-600 focus:outline-none">
         <option value="ALL">All Publications</option>
       </select>
+      <select id="sortFilter" class="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-700 shadow-sm focus:border-amber-600 focus:outline-none">
+        <option value="TITLE_ASC">Sort: Title (A-Z)</option>
+        <option value="TITLE_DESC">Sort: Title (Z-A)</option>
+        <option value="CATEGORY">Sort: Category</option>
+        <option value="PUBLICATION">Sort: Publication</option>
+      </select>
     </div>
     <div id="activeTagBar" class="hidden mt-3 flex items-center gap-2 text-xs text-stone-600">
       <span>Filtered by tag:</span>
@@ -270,6 +276,23 @@
         return haystack.includes(query);
       });
 
+      const sortMode = document.getElementById("sortFilter")?.value || "TITLE_ASC";
+      const getTitle = r => (r.title || r.fileName || "").trim();
+      filtered.sort((a, b) => {
+        if (sortMode === "TITLE_DESC") {
+          return getTitle(b).localeCompare(getTitle(a), undefined, { sensitivity: "base" });
+        }
+        if (sortMode === "CATEGORY") {
+          const catCmp = (a.category || "ZZZ").localeCompare(b.category || "ZZZ", undefined, { sensitivity: "base" });
+          return catCmp !== 0 ? catCmp : getTitle(a).localeCompare(getTitle(b), undefined, { sensitivity: "base" });
+        }
+        if (sortMode === "PUBLICATION") {
+          const pubCmp = (a.sourcePublication || "ZZZ").localeCompare(b.sourcePublication || "ZZZ", undefined, { sensitivity: "base" });
+          return pubCmp !== 0 ? pubCmp : getTitle(a).localeCompare(getTitle(b), undefined, { sensitivity: "base" });
+        }
+        return getTitle(a).localeCompare(getTitle(b), undefined, { sensitivity: "base" });
+      });
+
       if (filtered.length === 0) {
         grid.innerHTML = "";
         empty.classList.remove("hidden");
@@ -413,6 +436,7 @@
     document.getElementById("categoryFilter").addEventListener("change", renderRecipes);
     document.getElementById("sourceFilter").addEventListener("change", renderRecipes);
     document.getElementById("publicationFilter").addEventListener("change", renderRecipes);
+    document.getElementById("sortFilter").addEventListener("change", renderRecipes);
     document.getElementById("refreshBtn").addEventListener("click", loadRecipes);
     document.getElementById("clearTagBtn").addEventListener("click", () => setTagFilter(""));
 
