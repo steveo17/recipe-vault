@@ -20,7 +20,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install google-api-python-client google-auth google-genai pydantic pypdf pillow
+        run: pip install google-api-python-client google-auth google-genai pydantic pypdf pillow python-docx
 
       - name: Run sync script
         env:

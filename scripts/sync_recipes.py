@@ -2,6 +2,7 @@ import io
 import json
 import os
 from typing import List
+from docx import Document
 from google import genai
 from google.genai import types
 from google.oauth2 import service_account
@@ -47,7 +48,7 @@ def parse_with_gemini(client: genai.Client, content_parts: list) -> dict:
         "Include the full unedited transcription in raw_ocr_text."
     )
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=[prompt, *content_parts],
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -60,8 +61,9 @@ def parse_with_gemini(client: genai.Client, content_parts: list) -> dict:
 
 def sync() -> None:
     drive = get_drive_service()
-    ai_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    folder_id = os.environ["GDRIVE_FOLDER_ID"]
+    api_key = os.environ["GEMINI_API_KEY"].strip()
+    ai_client = genai.Client(api_key=api_key)
+    folder_id = os.environ["GDRIVE_FOLDER_ID"].strip()
 
     os.makedirs("data", exist_ok=True)
     output_path = "data/recipes.json"
@@ -100,6 +102,13 @@ def sync() -> None:
                 parsed = parse_with_gemini(ai_client, [text_content])
                 source_label = "Google Doc"
 
+            elif mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+                docx_bytes = download_bytes(drive, fid)
+                doc = Document(io.BytesIO(docx_bytes))
+                text_content = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+                parsed = parse_with_gemini(ai_client, [text_content])
+                source_label = "Google Doc"
+
             elif mime == "application/pdf":
                 pdf_bytes = download_bytes(drive, fid)
                 reader = PdfReader(io.BytesIO(pdf_bytes))
@@ -114,6 +123,7 @@ def sync() -> None:
                 source_label = "Handwritten"
 
             else:
+                print(f"Skipping unsupported file type: {file['name']}")
                 continue
 
             parsed.update({
