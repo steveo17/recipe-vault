@@ -97,6 +97,11 @@ def parse_with_gemini(client: genai.Client, content_parts: list, max_retries: in
             time.sleep(wait_s)
 
 
+def save_recipes(output_path: str, recipes: list) -> None:
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(recipes, f, indent=2)
+
+
 def sync() -> None:
     drive = get_drive_service()
     api_key = os.environ["GEMINI_API_KEY"].strip()
@@ -119,6 +124,7 @@ def sync() -> None:
         fields="files(id, name, mimeType, modifiedTime, webViewLink)",
     ).execute()
     files = results.get("files", [])
+    print(f"Found {len(files)} files in Drive folder.")
 
     updated_recipes = []
 
@@ -180,12 +186,13 @@ def sync() -> None:
                 "driveUrl": file.get("webViewLink", ""),
             })
             updated_recipes.append(parsed)
-            time.sleep(4.5)
+            save_recipes(output_path, updated_recipes)
+            time.sleep(3.5)
         except Exception as e:
             print(f"Error processing {file['name']}: {e}")
 
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(updated_recipes, f, indent=2)
+    save_recipes(output_path, updated_recipes)
+    print(f"Total recipes saved: {len(updated_recipes)}")
 
 
 if __name__ == "__main__":
