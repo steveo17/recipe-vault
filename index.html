@@ -90,9 +90,14 @@
           </div>
           <h2 id="modalTitle" class="text-xl font-bold text-stone-900"></h2>
         </div>
-        <button id="closeModalBtn" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 text-sm font-semibold">
-          Close
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="modalHeaderSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition">
+            Original Site
+          </a>
+          <button id="closeModalBtn" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 text-sm font-semibold">
+            Close
+          </button>
+        </div>
       </div>
 
       <div class="px-6 py-3 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
@@ -307,11 +312,15 @@
         pubLabel.classList.add("hidden");
       }
 
+      const headerSourceLink = document.getElementById("modalHeaderSourceLink");
       const sourceLink = document.getElementById("modalSourceLink");
       if (recipe.sourceUrl) {
+        headerSourceLink.href = recipe.sourceUrl;
+        headerSourceLink.classList.remove("hidden");
         sourceLink.href = recipe.sourceUrl;
         sourceLink.classList.remove("hidden");
       } else {
+        headerSourceLink.classList.add("hidden");
         sourceLink.classList.add("hidden");
       }
 
