@@ -1,7 +1,7 @@
 [
   {
     "title": "Sourdough Pizza",
-    "category": "Pizza",
+    "category": "Pizza & Dough",
     "prep_time": "Not specified",
     "cook_time": "7 minutes",
     "ingredients": [
@@ -112,7 +112,7 @@
   },
   {
     "title": "Baby's First Healthy Smash Cake",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "15 minutes",
     "cook_time": "15 minutes",
     "ingredients": [
@@ -154,7 +154,7 @@
   },
   {
     "title": "Master Pizza Example",
-    "category": "Pizza",
+    "category": "Pizza & Dough",
     "prep_time": "",
     "cook_time": "",
     "ingredients": [
@@ -180,7 +180,7 @@
   },
   {
     "title": "Garlic Knots",
-    "category": "Bread",
+    "category": "Bread & Dough",
     "prep_time": "8 hours 0 minutes",
     "cook_time": "25 minutes",
     "ingredients": [
@@ -589,7 +589,7 @@
   },
   {
     "title": "Dark Chocolate Brownies",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "15 Minutes",
     "cook_time": "45 Minutes",
     "ingredients": [
@@ -629,7 +629,7 @@
   },
   {
     "title": "Brown Butter Chocolate Chip Sourdough Cookies",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "1-2 hours",
     "cook_time": "12-14 minutes",
     "ingredients": [
@@ -673,7 +673,7 @@
   },
   {
     "title": "Holy Grail Sourdough Pizza Dough",
-    "category": "Pizza Dough",
+    "category": "Pizza & Dough",
     "prep_time": "30 minutes",
     "cook_time": "Varies",
     "ingredients": [
@@ -753,7 +753,7 @@
   },
   {
     "title": "Beginner Sourdough Bread",
-    "category": "Bread",
+    "category": "Bread & Dough",
     "prep_time": "Varies (includes bulk fermentation)",
     "cook_time": "40-45 minutes",
     "ingredients": [
@@ -793,7 +793,7 @@
   },
   {
     "title": "Chocolate chip cookies",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "1 hour 10 minutes",
     "cook_time": "10 minutes",
     "ingredients": [
@@ -881,7 +881,7 @@
   },
   {
     "title": "Classic Chocolate Chip Cookies",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "15 minutes",
     "cook_time": "10 minutes",
     "ingredients": [
@@ -919,7 +919,7 @@
   },
   {
     "title": "Mexican Hot Chocolate Cookies",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "30 minutes",
     "cook_time": "1 hour, plus 2 hours chilling",
     "ingredients": [
@@ -1030,7 +1030,7 @@
   },
   {
     "title": "fruit cake (grandma Marianna)",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "Not specified",
     "cook_time": "1 hr 10 min to 1 1/2 hr",
     "ingredients": [
@@ -1153,7 +1153,7 @@
   },
   {
     "title": "Gingerbread Cookies",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "15 mins",
     "cook_time": "20 mins",
     "ingredients": [
@@ -1189,7 +1189,7 @@
   },
   {
     "title": "Graham Cracker Crust Cake",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "Not specified",
     "cook_time": "50 - 55 minutes",
     "ingredients": [
@@ -1214,7 +1214,7 @@
   },
   {
     "title": "Cheesecake",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "15 minutes",
     "cook_time": "50-55 minutes",
     "ingredients": [
@@ -1491,7 +1491,7 @@
   },
   {
     "title": "Joe Dough",
-    "category": "Pizza Dough",
+    "category": "Pizza & Dough",
     "prep_time": "15 minutes",
     "cook_time": "0 minutes",
     "ingredients": [
@@ -1687,7 +1687,7 @@
   },
   {
     "title": "Chocolate Chunk Cookies",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "1 hr",
     "cook_time": "9 to 10 minutes",
     "ingredients": [
@@ -1729,7 +1729,7 @@
   },
   {
     "title": "Perfect Lemon Bars",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "15 mins",
     "cook_time": "45 mins",
     "ingredients": [
@@ -1830,7 +1830,7 @@
   },
   {
     "title": "Apple Dessert",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "unknown",
     "cook_time": "15 min + 30 min",
     "ingredients": [
@@ -2088,7 +2088,7 @@
   },
   {
     "title": "Date & Nut Bread",
-    "category": "Breads",
+    "category": "Bread & Dough",
     "prep_time": "",
     "cook_time": "1 1/4 to 1 1/2 hrs or more",
     "ingredients": [
@@ -2126,7 +2126,7 @@
   },
   {
     "title": "Coffee Can Fruit Cake",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "Not specified",
     "cook_time": "1 1/2 hr",
     "ingredients": [
@@ -2164,7 +2164,7 @@
   },
   {
     "title": "Rainbow Cookies",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "unknown",
     "cook_time": "15 min",
     "ingredients": [
@@ -2205,7 +2205,7 @@
   },
   {
     "title": "Grain Pie",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "",
     "cook_time": "1 hr.",
     "ingredients": [
@@ -2285,7 +2285,7 @@
   },
   {
     "title": "CADBURY MOUSE PIE",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "Unknown",
     "cook_time": "Unknown",
     "ingredients": [
@@ -2321,7 +2321,7 @@
   },
   {
     "title": "Cheese Cake",
-    "category": "Dessert",
+    "category": "Desserts",
     "prep_time": "unknown",
     "cook_time": "35 min",
     "ingredients": [
