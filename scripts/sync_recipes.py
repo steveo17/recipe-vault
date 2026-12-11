@@ -32,6 +32,8 @@ class RecipeSchema(BaseModel):
     instructions: List[str]
     tags: List[str]
     raw_ocr_text: str
+    source_publication: str
+    source_url: str
 
 
 def get_drive_service():
@@ -82,6 +84,7 @@ def parse_with_gemini(client: genai.Client, content_parts: list, max_retries: in
     prompt = (
         "Extract the recipe from this input into structured JSON. "
         "Preserve exact measurements, weights, baker's percentages, and notes. "
+        "If the recipe comes from a known publication, blog, or cooking site (such as NYT Cooking, Skinnytaste, Serious Eats, Food Network, Ambitious Kitchen), set source_publication to its clean name (otherwise empty string), and set source_url if a full recipe URL appears in the text or header. "
         "Include the full unedited transcription in raw_ocr_text."
     )
     for attempt in range(max_retries):
@@ -187,6 +190,8 @@ def sync() -> None:
                 print(f"Skipping unsupported file type: {file['name']}")
                 continue
 
+            parsed["sourcePublication"] = parsed.pop("source_publication", "").strip()
+            parsed["sourceUrl"] = parsed.pop("source_url", "").strip()
             parsed.update({
                 "id": fid,
                 "fileName": file["name"],

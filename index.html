@@ -140,14 +140,20 @@
       </div>
 
       <div id="tabSourceContent" class="hidden p-6 space-y-4 flex-1">
-        <div class="flex items-center justify-between bg-stone-50 p-3.5 rounded-xl border border-stone-200 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-stone-50 p-3.5 rounded-xl border border-stone-200 text-xs">
           <div>
             <span class="text-stone-500 block">Original Drive File</span>
             <span id="modalFileName" class="font-semibold text-stone-900"></span>
+            <span id="modalPublicationLabel" class="hidden mt-1 inline-block px-2 py-0.5 rounded bg-stone-200 text-stone-800 font-medium"></span>
           </div>
-          <a id="modalDriveLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition">
-            Open in Google Drive
-          </a>
+          <div class="flex items-center gap-2">
+            <a id="modalSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-900 text-white font-semibold transition">
+              Original Site
+            </a>
+            <a id="modalDriveLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition">
+              Open in Google Drive
+            </a>
+          </div>
         </div>
         <div>
           <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">Extracted / Raw OCR Text</h3>
@@ -289,6 +295,22 @@
       document.getElementById("modalPrepTime").textContent = recipe.prep_time || "N/A";
       document.getElementById("modalCookTime").textContent = recipe.cook_time || "N/A";
       document.getElementById("modalFileName").textContent = recipe.fileName || "Unknown file";
+
+      const pubLabel = document.getElementById("modalPublicationLabel");
+      if (recipe.sourcePublication) {
+        pubLabel.textContent = "Source: " + recipe.sourcePublication;
+        pubLabel.classList.remove("hidden");
+      } else {
+        pubLabel.classList.add("hidden");
+      }
+
+      const sourceLink = document.getElementById("modalSourceLink");
+      if (recipe.sourceUrl) {
+        sourceLink.href = recipe.sourceUrl;
+        sourceLink.classList.remove("hidden");
+      } else {
+        sourceLink.classList.add("hidden");
+      }
 
       const driveLink = document.getElementById("modalDriveLink");
       if (recipe.driveUrl) {
