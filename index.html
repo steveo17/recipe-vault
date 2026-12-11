@@ -268,7 +268,10 @@
           <article class="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs hover:shadow-md hover:border-amber-400 transition flex flex-col justify-between cursor-pointer" data-recipe-id="${escapeHtml(recipe.id || String(idx))}">
             <div>
               <div class="flex items-center justify-between gap-2 mb-2.5">
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${badgeClass}">${escapeHtml(recipe.sourceType || "Document")}</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${badgeClass}">${escapeHtml(recipe.sourceType || "Document")}</span>
+                  ${recipe.sourcePublication ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(recipe.sourcePublication)}</span>` : ""}
+                </div>
                 <span class="text-[11px] text-stone-500">${escapeHtml(recipe.category || "Uncategorized")}</span>
               </div>
               <h2 class="text-base font-bold text-stone-900 leading-snug mb-1.5">${escapeHtml(recipe.title || recipe.fileName || "Untitled Recipe")}</h2>
