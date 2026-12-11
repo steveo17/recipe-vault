@@ -1,0 +1,135 @@
+import io
+import json
+import os
+from typing import List
+from google import genai
+from google.genai import types
+from google.oauth2 import service_account
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaIoBaseDownload
+from pydantic import BaseModel
+from pypdf import PdfReader
+
+
+class RecipeSchema(BaseModel):
+    title: str
+    category: str
+    prep_time: str
+    cook_time: str
+    ingredients: List[str]
+    instructions: List[str]
+    tags: List[str]
+    raw_ocr_text: str
+
+
+def get_drive_service():
+    creds_json = json.loads(os.environ["GDRIVE_CREDENTIALS"])
+    creds = service_account.Credentials.from_service_account_info(
+        creds_json, scopes=["https://www.googleapis.com/auth/drive.readonly"]
+    )
+    return build("drive", "v3", credentials=creds)
+
+
+def download_bytes(drive, file_id: str) -> bytes:
+    request = drive.files().get_media(fileId=file_id)
+    fh = io.BytesIO()
+    downloader = MediaIoBaseDownload(fh, request)
+    done = False
+    while not done:
+        _, done = downloader.next_chunk()
+    return fh.getvalue()
+
+
+def parse_with_gemini(client: genai.Client, content_parts: list) -> dict:
+    prompt = (
+        "Extract the recipe from this input into structured JSON. "
+        "Preserve exact measurements, weights, and notes. "
+        "Include the full unedited transcription in raw_ocr_text."
+    )
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=[prompt, *content_parts],
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=RecipeSchema,
+            temperature=0.1,
+        ),
+    )
+    return json.loads(response.text)
+
+
+def sync() -> None:
+    drive = get_drive_service()
+    ai_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    folder_id = os.environ["GDRIVE_FOLDER_ID"]
+
+    os.makedirs("data", exist_ok=True)
+    output_path = "data/recipes.json"
+
+    existing = {}
+    if os.path.exists(output_path):
+        with open(output_path, "r", encoding="utf-8") as f:
+            for item in json.load(f):
+                existing[item["id"]] = item
+
+    query = f"'{folder_id}' in parents and trashed = false"
+    results = drive.files().list(
+        q=query,
+        pageSize=200,
+        fields="files(id, name, mimeType, modifiedTime, webViewLink)",
+    ).execute()
+    files = results.get("files", [])
+
+    updated_recipes = []
+
+    for file in files:
+        fid = file["id"]
+        mime = file["mimeType"]
+        mod_time = file["modifiedTime"]
+
+        if fid in existing and existing[fid].get("modifiedTime") == mod_time:
+            updated_recipes.append(existing[fid])
+            continue
+
+        print(f"Processing: {file['name']} ({mime})")
+
+        try:
+            if mime == "application/vnd.google-apps.document":
+                raw_bytes = drive.files().export(fileId=fid, mimeType="text/plain").execute()
+                text_content = raw_bytes.decode("utf-8")
+                parsed = parse_with_gemini(ai_client, [text_content])
+                source_label = "Google Doc"
+
+            elif mime == "application/pdf":
+                pdf_bytes = download_bytes(drive, fid)
+                reader = PdfReader(io.BytesIO(pdf_bytes))
+                text_content = "\n".join(page.extract_text() or "" for page in reader.pages)
+                parsed = parse_with_gemini(ai_client, [text_content])
+                source_label = "PDF"
+
+            elif mime.startswith("image/"):
+                img_bytes = download_bytes(drive, fid)
+                image_part = types.Part.from_bytes(data=img_bytes, mime_type=mime)
+                parsed = parse_with_gemini(ai_client, [image_part])
+                source_label = "Handwritten"
+
+            else:
+                continue
+
+            parsed.update({
+                "id": fid,
+                "fileName": file["name"],
+                "sourceType": source_label,
+                "modifiedTime": mod_time,
+                "driveUrl": file.get("webViewLink", ""),
+            })
+            updated_recipes.append(parsed)
+        except Exception as e:
+            print(f"Error processing {file['name']}: {e}")
+
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(updated_recipes, f, indent=2)
+
+
+if __name__ == "__main__":
+    sync()
