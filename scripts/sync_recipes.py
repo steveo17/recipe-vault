@@ -8,6 +8,7 @@ from google.genai import types
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseDownload
+from openpyxl import load_workbook
 from pydantic import BaseModel
 from pypdf import PdfReader
 
@@ -41,10 +42,36 @@ def download_bytes(drive, file_id: str) -> bytes:
     return fh.getvalue()
 
 
+def extract_docx_text(raw_bytes: bytes) -> str:
+    doc = Document(io.BytesIO(raw_bytes))
+    parts = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
+    for table in doc.tables:
+        for row in table.rows:
+            cells = [c.text.strip() for c in row.cells if c.text and c.text.strip()]
+            if cells:
+                parts.append(" | ".join(cells))
+    return "\n".join(parts)
+
+
+def extract_xlsx_text(raw_bytes: bytes) -> str:
+    wb = load_workbook(io.BytesIO(raw_bytes), data_only=True)
+    sections = []
+    for sheet_name in wb.sheetnames:
+        ws = wb[sheet_name]
+        rows_out = []
+        for row in ws.iter_rows(values_only=True):
+            vals = [str(v).strip() for v in row if v is not None and str(v).strip()]
+            if vals:
+                rows_out.append(" | ".join(vals))
+        if rows_out:
+            sections.append(f"[Sheet: {sheet_name}]\n" + "\n".join(rows_out))
+    return "\n\n".join(sections)
+
+
 def parse_with_gemini(client: genai.Client, content_parts: list) -> dict:
     prompt = (
         "Extract the recipe from this input into structured JSON. "
-        "Preserve exact measurements, weights, and notes. "
+        "Preserve exact measurements, weights, baker's percentages, and notes. "
         "Include the full unedited transcription in raw_ocr_text."
     )
     response = client.models.generate_content(
@@ -104,8 +131,16 @@ def sync() -> None:
 
             elif mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
                 docx_bytes = download_bytes(drive, fid)
-                doc = Document(io.BytesIO(docx_bytes))
-                text_content = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+                text_content = extract_docx_text(docx_bytes)
+                parsed = parse_with_gemini(ai_client, [text_content])
+                source_label = "Google Doc"
+
+            elif mime == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+                xlsx_bytes = download_bytes(drive, fid)
+                text_content = extract_xlsx_text(xlsx_bytes)
+                if not text_content.strip():
+                    print(f"Skipping empty spreadsheet: {file['name']}")
+                    continue
                 parsed = parse_with_gemini(ai_client, [text_content])
                 source_label = "Google Doc"
 
