@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DriveRecipe Vault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ruled-card {
+      background-color: #fdfbf7;
+      background-image: linear-gradient(#e5e7eb 1px, transparent 1px);
+      background-size: 100% 1.75rem;
+      line-height: 1.75rem;
+    }
+    .cook-mode-active .ingredient-text,
+    .cook-mode-active .step-text {
+      font-size: 1.15rem;
+      line-height: 1.75;
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen flex flex-col">
+
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-stone-900">DriveRecipe Vault</h1>
+        <p id="statusSubtitle" class="text-xs text-stone-500 mt-0.5">Loading recipe index...</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="refreshBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 transition">
+          Reload Index
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+    <div class="flex flex-col md:flex-row gap-3">
+      <div class="relative flex-1">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search titles, ingredients, tags, or handwritten notes..."
+          class="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm shadow-sm focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+        />
+      </div>
+      <select id="categoryFilter" class="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-700 shadow-sm focus:border-amber-600 focus:outline-none">
+        <option value="ALL">All Categories</option>
+      </select>
+      <select id="sourceFilter" class="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-700 shadow-sm focus:border-amber-600 focus:outline-none">
+        <option value="ALL">All Sources</option>
+        <option value="Handwritten">Handwritten (OCR)</option>
+        <option value="PDF">PDF</option>
+        <option value="Google Doc">Google Doc</option>
+      </select>
+    </div>
+    <div id="activeTagBar" class="hidden mt-3 flex items-center gap-2 text-xs text-stone-600">
+      <span>Filtered by tag:</span>
+      <span id="activeTagLabel" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-medium"></span>
+      <button id="clearTagBtn" class="text-stone-500 hover:text-stone-900 underline">Clear</button>
+    </div>
+  </section>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-12 flex-1">
+    <div id="errorBanner" class="hidden rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 mb-6"></div>
+    <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-stone-200">
+      <p class="text-stone-700 font-medium">No recipes match your filters.</p>
+      <p class="text-xs text-stone-500 mt-1">Try clearing your search term or switching filters.</p>
+    </div>
+    <div id="recipeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </main>
+
+  <footer class="border-t border-stone-200 bg-white py-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
+      <span>Synced from Google Drive via GitHub Actions</span>
+      <button id="inspectJsonBtn" class="text-stone-700 hover:text-amber-700 font-medium underline">
+        Inspect Raw JSON Index
+      </button>
+    </div>
+  </footer>
+
+  <div id="recipeModal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-white w-full max-w-2xl h-full overflow-y-auto shadow-2xl flex flex-col">
+      <div class="sticky top-0 z-10 bg-white border-b border-stone-200 px-6 py-4 flex items-start justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span id="modalSourceBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full"></span>
+            <span id="modalCategoryBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-stone-100 text-stone-700"></span>
+          </div>
+          <h2 id="modalTitle" class="text-xl font-bold text-stone-900"></h2>
+        </div>
+        <button id="closeModalBtn" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 text-sm font-semibold">
+          Close
+        </button>
+      </div>
+
+      <div class="px-6 py-3 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex gap-2">
+          <button id="tabRecipeBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-900 text-white">
+            Structured Recipe
+          </button>
+          <button id="tabSourceBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-stone-300 text-stone-700 hover:bg-stone-100">
+            Original Source &amp; OCR
+          </button>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-stone-700 cursor-pointer select-none">
+          <input id="cookModeToggle" type="checkbox" class="rounded border-stone-300 text-amber-600 focus:ring-amber-600" />
+          <span>Cook Mode</span>
+        </label>
+      </div>
+
+      <div id="tabRecipeContent" class="p-6 space-y-6 flex-1">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-stone-50 p-3.5 rounded-xl border border-stone-200 text-xs">
+          <div>
+            <span class="text-stone-500 block">Prep Time</span>
+            <span id="modalPrepTime" class="font-semibold text-stone-900"></span>
+          </div>
+          <div>
+            <span class="text-stone-500 block">Cook Time</span>
+            <span id="modalCookTime" class="font-semibold text-stone-900"></span>
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <span class="text-stone-500 block">Prep Progress</span>
+            <span id="prepCounter" class="font-semibold text-amber-700">0 / 0 checked</span>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-stone-500 mb-3">Ingredients</h3>
+          <ul id="modalIngredients" class="space-y-2"></ul>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-stone-500 mb-3">Instructions</h3>
+          <ol id="modalInstructions" class="space-y-3 list-decimal list-inside"></ol>
+        </div>
+
+        <div id="modalTagsWrap" class="pt-2 border-t border-stone-200 flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div id="tabSourceContent" class="hidden p-6 space-y-4 flex-1">
+        <div class="flex items-center justify-between bg-stone-50 p-3.5 rounded-xl border border-stone-200 text-xs">
+          <div>
+            <span class="text-stone-500 block">Original Drive File</span>
+            <span id="modalFileName" class="font-semibold text-stone-900"></span>
+          </div>
+          <a id="modalDriveLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition">
+            Open in Google Drive
+          </a>
+        </div>
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">Extracted / Raw OCR Text</h3>
+          <pre id="modalRawOcr" class="ruled-card p-4 rounded-xl border border-stone-300 text-xs text-stone-800 whitespace-pre-wrap font-mono overflow-x-auto"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="jsonModal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-3xl max-h-[85vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-stone-900">data/recipes.json</h3>
+        <button id="closeJsonBtn" class="text-xs font-semibold text-stone-600 hover:text-stone-900">Close</button>
+      </div>
+      <pre id="rawJsonOutput" class="p-5 text-xs font-mono bg-stone-950 text-stone-100 overflow-auto flex-1"></pre>
+    </div>
+  </div>
+
+  <script>
+    let allRecipes = [];
+    let selectedTag = "";
+
+    const sourceBadgeStyles = {
+      "Handwritten": "bg-amber-100 text-amber-900",
+      "PDF": "bg-rose-100 text-rose-900",
+      "Google Doc": "bg-sky-100 text-sky-900"
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadRecipes() {
+      const subtitle = document.getElementById("statusSubtitle");
+      const errorBanner = document.getElementById("errorBanner");
+      errorBanner.classList.add("hidden");
+      subtitle.textContent = "Fetching ./data/recipes.json...";
+
+      try {
+        const res = await fetch(`./data/recipes.json?t=${Date.now()}`);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} while loading ./data/recipes.json`);
+        }
+        const data = await res.json();
+        allRecipes = Array.isArray(data) ? data : [];
+        populateCategoryDropdown(allRecipes);
+        renderRecipes();
+        subtitle.textContent = `${allRecipes.length} recipe${allRecipes.length === 1 ? "" : "s"} indexed from Google Drive`;
+      } catch (err) {
+        subtitle.textContent = "Index load failed";
+        errorBanner.textContent = `Could not load ./data/recipes.json (${err.message}). If running locally, serve over HTTP (e.g., python3 -m http.server) or view via GitHub Pages.`;
+        errorBanner.classList.remove("hidden");
+      }
+    }
+
+    function populateCategoryDropdown(recipes) {
+      const select = document.getElementById("categoryFilter");
+      const current = select.value;
+      const categories = [...new Set(recipes.map(r => (r.category || "").trim()).filter(Boolean))].sort();
+      select.innerHTML = `<option value="ALL">All Categories</option>` +
+        categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (categories.includes(current)) {
+        select.value = current;
+      }
+    }
+
+    function renderRecipes() {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const src = document.getElementById("sourceFilter").value;
+      const grid = document.getElementById("recipeGrid");
+      const empty = document.getElementById("emptyState");
+
+      const filtered = allRecipes.filter(r => {
+        if (cat !== "ALL" && (r.category || "") !== cat) return false;
+        if (src !== "ALL" && (r.sourceType || "") !== src) return false;
+        if (selectedTag && !(r.tags || []).some(t => t.toLowerCase() === selectedTag.toLowerCase())) return false;
+        if (!query) return true;
+
+        const haystack = [
+          r.title,
+          r.category,
+          r.fileName,
+          r.raw_ocr_text,
+          ...(r.ingredients || []),
+          ...(r.instructions || []),
+          ...(r.tags || [])
+        ].join(" ").toLowerCase();
+
+        return haystack.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered.map((recipe, idx) => {
+        const badgeClass = sourceBadgeStyles[recipe.sourceType] || "bg-stone-100 text-stone-800";
+        const tagsHtml = (recipe.tags || []).slice(0, 4).map(t =>
+          `<button type="button" data-tag="${escapeHtml(t)}" class="tag-pill text-[11px] px-2 py-0.5 rounded-md bg-stone-100 hover:bg-amber-100 text-stone-600 hover:text-amber-900 transition">#${escapeHtml(t)}</button>`
+        ).join("");
+
+        return `
+          <article class="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs hover:shadow-md hover:border-amber-400 transition flex flex-col justify-between cursor-pointer" data-recipe-id="${escapeHtml(recipe.id || String(idx))}">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${badgeClass}">${escapeHtml(recipe.sourceType || "Document")}</span>
+                <span class="text-[11px] text-stone-500">${escapeHtml(recipe.category || "Uncategorized")}</span>
+              </div>
+              <h2 class="text-base font-bold text-stone-900 leading-snug mb-1.5">${escapeHtml(recipe.title || recipe.fileName || "Untitled Recipe")}</h2>
+              <p class="text-xs text-stone-500 mb-3">
+                Prep: ${escapeHtml(recipe.prep_time || "N/A")} &bull; Cook: ${escapeHtml(recipe.cook_time || "N/A")} &bull; ${(recipe.ingredients || []).length} ingredients
+              </p>
+            </div>
+            <div class="pt-3 border-t border-stone-100 flex flex-wrap gap-1.5">
+              ${tagsHtml}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openRecipeModal(recipe) {
+      const badgeClass = sourceBadgeStyles[recipe.sourceType] || "bg-stone-100 text-stone-800";
+      const srcBadge = document.getElementById("modalSourceBadge");
+      srcBadge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full ${badgeClass}`;
+      srcBadge.textContent = recipe.sourceType || "Document";
+
+      document.getElementById("modalCategoryBadge").textContent = recipe.category || "Uncategorized";
+      document.getElementById("modalTitle").textContent = recipe.title || recipe.fileName || "Untitled Recipe";
+      document.getElementById("modalPrepTime").textContent = recipe.prep_time || "N/A";
+      document.getElementById("modalCookTime").textContent = recipe.cook_time || "N/A";
+      document.getElementById("modalFileName").textContent = recipe.fileName || "Unknown file";
+
+      const driveLink = document.getElementById("modalDriveLink");
+      if (recipe.driveUrl) {
+        driveLink.href = recipe.driveUrl;
+        driveLink.classList.remove("hidden");
+      } else {
+        driveLink.classList.add("hidden");
+      }
+
+      document.getElementById("modalRawOcr").textContent = recipe.raw_ocr_text || "No raw text captured.";
+
+      const ingredients = recipe.ingredients || [];
+      const ingList = document.getElementById("modalIngredients");
+      ingList.innerHTML = ingredients.map((item, i) => `
+        <li class="flex items-start gap-2.5 text-sm text-stone-800">
+          <input type="checkbox" id="ing_${i}" class="ing-check mt-1 rounded border-stone-300 text-amber-600 focus:ring-amber-600" />
+          <label for="ing_${i}" class="ingredient-text cursor-pointer select-none">${escapeHtml(item)}</label>
+        </li>
+      `).join("");
+
+      const updateCounter = () => {
+        const total = ingList.querySelectorAll(".ing-check").length;
+        const checked = ingList.querySelectorAll(".ing-check:checked").length;
+        document.getElementById("prepCounter").textContent = `${checked} / ${total} checked`;
+        ingList.querySelectorAll(".ing-check").forEach(cb => {
+          const lbl = cb.nextElementSibling;
+          lbl.classList.toggle("line-through", cb.checked);
+          lbl.classList.toggle("text-stone-400", cb.checked);
+        });
+      };
+      ingList.querySelectorAll(".ing-check").forEach(cb => cb.addEventListener("change", updateCounter));
+      updateCounter();
+
+      const steps = recipe.instructions || [];
+      document.getElementById("modalInstructions").innerHTML = steps.map(step =>
+        `<li class="step-text text-sm text-stone-800 leading-relaxed pl-1">${escapeHtml(step)}</li>`
+      ).join("");
+
+      document.getElementById("modalTagsWrap").innerHTML = (recipe.tags || []).map(t =>
+        `<span class="text-xs px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700">#${escapeHtml(t)}</span>`
+      ).join("");
+
+      switchTab("recipe");
+      document.getElementById("recipeModal").classList.remove("hidden");
+    }
+
+    function switchTab(tab) {
+      const isRecipe = tab === "recipe";
+      document.getElementById("tabRecipeContent").classList.toggle("hidden", !isRecipe);
+      document.getElementById("tabSourceContent").classList.toggle("hidden", isRecipe);
+
+      document.getElementById("tabRecipeBtn").className = isRecipe
+        ? "px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-900 text-white"
+        : "px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-stone-300 text-stone-700 hover:bg-stone-100";
+
+      document.getElementById("tabSourceBtn").className = !isRecipe
+        ? "px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-900 text-white"
+        : "px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-stone-300 text-stone-700 hover:bg-stone-100";
+    }
+
+    function setTagFilter(tag) {
+      selectedTag = tag;
+      const bar = document.getElementById("activeTagBar");
+      if (tag) {
+        document.getElementById("activeTagLabel").textContent = `#${tag}`;
+        bar.classList.remove("hidden");
+      } else {
+        bar.classList.add("hidden");
+      }
+      renderRecipes();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderRecipes);
+    document.getElementById("categoryFilter").addEventListener("change", renderRecipes);
+    document.getElementById("sourceFilter").addEventListener("change", renderRecipes);
+    document.getElementById("refreshBtn").addEventListener("click", loadRecipes);
+    document.getElementById("clearTagBtn").addEventListener("click", () => setTagFilter(""));
+
+    document.getElementById("recipeGrid").addEventListener("click", e => {
+      const tagBtn = e.target.closest(".tag-pill");
+      if (tagBtn) {
+        e.stopPropagation();
+        setTagFilter(tagBtn.dataset.tag);
+        return;
+      }
+      const card = e.target.closest("[data-recipe-id]");
+      if (card) {
+        const recipe = allRecipes.find(r => String(r.id) === card.dataset.recipeId);
+        if (recipe) openRecipeModal(recipe);
+      }
+    });
+
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      document.getElementById("recipeModal").classList.add("hidden");
+    });
+    document.getElementById("recipeModal").addEventListener("click", e => {
+      if (e.target.id === "recipeModal") {
+        document.getElementById("recipeModal").classList.add("hidden");
+      }
+    });
+
+    document.getElementById("tabRecipeBtn").addEventListener("click", () => switchTab("recipe"));
+    document.getElementById("tabSourceBtn").addEventListener("click", () => switchTab("source"));
+
+    document.getElementById("cookModeToggle").addEventListener("change", e => {
+      document.getElementById("tabRecipeContent").classList.toggle("cook-mode-active", e.target.checked);
+    });
+
+    document.getElementById("inspectJsonBtn").addEventListener("click", () => {
+      document.getElementById("rawJsonOutput").textContent = JSON.stringify(allRecipes, null, 2);
+      document.getElementById("jsonModal").classList.remove("hidden");
+    });
+    document.getElementById("closeJsonBtn").addEventListener("click", () => {
+      document.getElementById("jsonModal").classList.add("hidden");
+    });
+
+    loadRecipes();
+  </script>
+</body>
+</html>
