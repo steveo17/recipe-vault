@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import time
 from typing import List
 from docx import Document
 from google import genai
@@ -68,22 +69,32 @@ def extract_xlsx_text(raw_bytes: bytes) -> str:
     return "\n\n".join(sections)
 
 
-def parse_with_gemini(client: genai.Client, content_parts: list) -> dict:
+def parse_with_gemini(client: genai.Client, content_parts: list, max_retries: int = 5) -> dict:
     prompt = (
         "Extract the recipe from this input into structured JSON. "
         "Preserve exact measurements, weights, baker's percentages, and notes. "
         "Include the full unedited transcription in raw_ocr_text."
     )
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=[prompt, *content_parts],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=RecipeSchema,
-            temperature=0.1,
-        ),
-    )
-    return json.loads(response.text)
+    for attempt in range(max_retries):
+        try:
+            response = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=[prompt, *content_parts],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=RecipeSchema,
+                    temperature=0.1,
+                ),
+            )
+            return json.loads(response.text)
+        except Exception as e:
+            msg = str(e)
+            is_retryable = "429" in msg or "RESOURCE_EXHAUSTED" in msg or "503" in msg or "UNAVAILABLE" in msg
+            if not is_retryable or attempt == max_retries - 1:
+                raise
+            wait_s = 25 if ("429" in msg or "RESOURCE_EXHAUSTED" in msg) else 5 * (attempt + 1)
+            print(f"Rate limit or temporary error (attempt {attempt + 1}/{max_retries}); waiting {wait_s}s...")
+            time.sleep(wait_s)
 
 
 def sync() -> None:
@@ -169,6 +180,7 @@ def sync() -> None:
                 "driveUrl": file.get("webViewLink", ""),
             })
             updated_recipes.append(parsed)
+            time.sleep(4.5)
         except Exception as e:
             print(f"Error processing {file['name']}: {e}")
 
