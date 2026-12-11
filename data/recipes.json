@@ -2,7 +2,7 @@
   {
     "title": "Sourdough Pizza",
     "category": "Pizza",
-    "prep_time": "Not specified",
+    "prep_time": "Overnight",
     "cook_time": "7 minutes",
     "ingredients": [
       "570g white flour (~11.5% protein)",
@@ -30,13 +30,13 @@
       "bread"
     ],
     "raw_ocr_text": "Sourdough Pizza\nMakes four 12-inch pizzas (285g dough balls)\nAutolyse\n570g white flour (~11.5% protein)\n67g whole wheat flour\n2g diastatic malt powder\n382g water\nMix\n102g levain (all of it)\n34g water\n17g fine sea salt\n13g extra-virgin olive oil\nDirections\nOoni Halo\nInitial incorporation: 1 minute at 20% mixing speed\nInitial strengthening: 2 minutes at 30% mixing speed\nRest (optional): 5-10 minutes\nFinal strengthening: 2-4 minutes at 30% mixing speed\nAdd enrichments: 1 minute at 20% mixing speed to pour in olive oil slowly\nMix the levain and keep it warm, around 75\u00b0F (24\u00b0C), for 4 hours. Or skip it and use 102g ripe starter.\nThirty minutes before the levain is ready, mix the autolyse until no dry bits remain. Cover and rest.\nAdd the levain, half the water, and the salt. Mix by hand, then fold in the bowl 5 minutes. Rest 10. Add the rest of the water if the dough will take it and fold until smooth. Dribble in the oil, pinch it through, fold until absorbed. Target dough temp 78\u00b0F (25\u00b0C).\nBulk 2.5 hours, warm, with 2 sets of stretch and folds at 30-minute intervals. Then ball it tight, seam down, back in the bowl for the rest of bulk.\nDivide into four 285g pieces and ball tight. Into a dusted dough tray (or leave clean), a few inches apart.\nCover and cold proof overnight, about 18 hours.\nOut of the fridge, warm proof 6 hours. Puffed, relaxed, passes the poke test.\nSteel or stone in the top third, 550\u00b0F (290\u00b0C), preheated 1 hour. Stretch to 12 inches, top, bake 4 minutes, rotate, 3 more. Spotted bottom, melted cheese. Broil 1 to 2 minutes if the top wants color. Let the steel recover 5 minutes between pizzas.",
-    "id": "13TzTXe0WrET7yKLBtvbaytY4pobKma_W",
-    "fileName": "Outdoor Pro Link.docx",
-    "sourceType": "Google Doc",
-    "modifiedTime": "2026-12-10T22:38:07.925Z",
-    "driveUrl": "https://docs.google.com/document/d/13TzTXe0WrET7yKLBtvbaytY4pobKma_W/edit?usp=drivesdk&ouid=102994139150872589590&rtpof=true&sd=true",
     "sourcePublication": "",
-    "sourceUrl": ""
+    "sourceUrl": "",
+    "id": "13TzTXe0WrET7yKLBtvbaytY4pobKma_W",
+    "fileName": "Sourdough Pizza.docx",
+    "sourceType": "Google Doc",
+    "modifiedTime": "2026-12-11T14:05:57.915Z",
+    "driveUrl": "https://docs.google.com/document/d/13TzTXe0WrET7yKLBtvbaytY4pobKma_W/edit?usp=drivesdk&ouid=102994139150872589590&rtpof=true&sd=true"
   },
   {
     "title": "Sourdough Pancakes",
@@ -159,34 +159,6 @@
     "driveUrl": "https://drive.google.com/file/d/1X9RsRtLXc11hfsPzW6Xma_szz6UYy8iG/view?usp=drivesdk",
     "sourcePublication": "Ambitious Kitchen",
     "sourceUrl": "https://www.ambitiouskitchen.com/wprm_print/babys-\ufb01rst-healthy-smash-cake#"
-  },
-  {
-    "title": "Master Pizza Example",
-    "category": "Pizza",
-    "prep_time": "",
-    "cook_time": "",
-    "ingredients": [
-      "White flour (about 11.5% protein)",
-      "Diastatic malt powder",
-      "Water 1",
-      "Water 2",
-      "Salt",
-      "Starter",
-      "Levain"
-    ],
-    "instructions": [],
-    "tags": [
-      "pizza",
-      "sourdough"
-    ],
-    "raw_ocr_text": "Master Pizza Example www.theperfectloaf.com Quantity | 4 Divide | 285 Buffer | 0.04 Total Dough Weight (g) | 1185.6000000000001 Total Flour Weight (g) | 626.3074484944534 | PFF % | 0.065 | Final Dough % | 0.935 TOTAL FORMULA | LEVAIN | FINAL DOUGH INGREDIENTS | % | Weight (g) | % | Weight (g) | Ingredient | % | Weight (g) FLOUR | 1 | 626.3074484944534 | 1 | 40.70998415213948 | 1 | 585.597464342314 White flour (about 11.5% protein) | 1 | 626.3074484944534 | 1 | 40.70998415213948 | White flour (about 11.5% protein) | 1 | 585.597464342314 0 | 0 | 0 | 0 | 0 0 | 0 | 0 | 0 | 0 0 | 0 | 0 | 0 | 0 0 | 0 | 0 | 0 | 0 ADDITIONS | 0.003 | 1.8789223454833603 | 0 | 0 | 0.0032085561497326204 | 1.8789223454833603 Diastatic malt powder | 0.003 | 1.8789223454833603 | 0 | Diastatic malt powder | 0.0032085561497326204 | 1.8789223454833603 0 | 0 | 0 | 0 | 0 0 | 0 | 0 | 0 | 0 0 | 0 | 0 | 0 | 0 0 | 0 | 0 | 0 | 0 WATER | 0.7999999999999999 | 501.04595879556274 | 1 | 40.70998415213948 | 0.7860962566844919 | 460.3359746434233 Water 1 | 0.7 | 438.4152139461174 | 1 | 40.70998415213948 | Water 1 | 0.6791443850267379 | 397.70522979397794 Water 2 | 0.1 | 62.63074484944534 | 0 | 0 | Water 2 | 0.10695187165775401 | 62.63074484944534 SALT | 0.025 | 15.657686212361336 | 0 | 0 | 0.026737967914438502 | 15.657686212361336 Salt | 0.025 | 15.657686212361336 | 0 | Salt | 0.026737967914438502 | 15.657686212361336 PREFERMENT Starter | 0.065 | 40.70998415213948 | 1 | 40.70998415213948 Levain | 0 | Levain | 0.20855614973262032 | 122.12995245641842 Totals | 1.8929999999999998 | 1185.6000000000004 | 3 | 122.12995245641844 | 2.0245989304812833 | 1185.6000000000004 Notes: This is a \"blank\" formula for your use with any recipe. Make a copy (File -> Make A Copy) and edit.",
-    "id": "1VaobfTa6ln7pMKauIYlhoPl_V8tlOKh0",
-    "fileName": "The Perfect Pizza Cookbook Recipe Sheets.xlsx",
-    "sourceType": "Google Doc",
-    "modifiedTime": "2026-08-20T17:10:06.242Z",
-    "driveUrl": "https://docs.google.com/spreadsheets/d/1VaobfTa6ln7pMKauIYlhoPl_V8tlOKh0/edit?usp=drivesdk&ouid=102994139150872589590&rtpof=true&sd=true",
-    "sourcePublication": "The Perfect Loaf",
-    "sourceUrl": "https://www.theperfectloaf.com/sourdough-pizza-dough-and-recipes/"
   },
   {
     "title": "Garlic Knots",
