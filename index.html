@@ -385,7 +385,7 @@
       const ingredients = recipe.ingredients || [];
       const ingList = document.getElementById("modalIngredients");
       ingList.innerHTML = ingredients.map((item, i) => `
-        <li class="flex items-start gap-2.5 text-sm text-stone-800">
+        <li class="flex items-start gap-2.5 text-stone-800">
           <input type="checkbox" id="ing_${i}" class="ing-check mt-1 rounded border-stone-300 text-amber-600 focus:ring-amber-600" />
           <label for="ing_${i}" class="ingredient-text cursor-pointer">${escapeHtml(item)}</label>
         </li>
@@ -597,39 +597,61 @@
       }, 1500);
     });
 
-    const fontScaleClasses = ["text-sm", "text-base", "text-lg", "text-xl"];
-    let fontScaleIndex = 1;
+    const recipeTextSizes = ["14px", "16px", "20px"];
+    let recipeSizeIndex = 1;
 
     function applyRecipeFontSize() {
-      const targets = [
+      const size = recipeTextSizes[recipeSizeIndex];
+      const containers = [
         document.getElementById("modalIngredients"),
         document.getElementById("modalInstructions")
       ];
-      targets.forEach(el => {
-        if (!el) return;
-        fontScaleClasses.forEach(cls => el.classList.remove(cls));
-        el.classList.add(fontScaleClasses[fontScaleIndex]);
+      containers.forEach(container => {
+        if (!container) return;
+        container.style.fontSize = size;
+        container.querySelectorAll("li, label, span, p").forEach(node => {
+          node.classList.remove("text-xs", "text-sm", "text-base", "text-lg", "text-xl");
+          node.style.fontSize = size;
+        });
+      });
+
+      ["fontSmallerBtn", "fontResetBtn", "fontLargerBtn"].forEach((id, idx) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const active = idx === recipeSizeIndex;
+        btn.classList.toggle("bg-amber-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-stone-700", !active);
       });
     }
 
     document.getElementById("fontSmallerBtn").addEventListener("click", () => {
-      if (fontScaleIndex > 0) {
-        fontScaleIndex -= 1;
-        applyRecipeFontSize();
-      }
+      recipeSizeIndex = 0;
+      applyRecipeFontSize();
     });
 
     document.getElementById("fontResetBtn").addEventListener("click", () => {
-      fontScaleIndex = 1;
+      recipeSizeIndex = 1;
       applyRecipeFontSize();
     });
 
     document.getElementById("fontLargerBtn").addEventListener("click", () => {
-      if (fontScaleIndex < fontScaleClasses.length - 1) {
-        fontScaleIndex += 1;
-        applyRecipeFontSize();
-      }
+      recipeSizeIndex = 2;
+      applyRecipeFontSize();
     });
+
+    document.getElementById("modalIngredients").addEventListener("click", () => {
+      setTimeout(applyRecipeFontSize, 0);
+    });
+
+    const recipeModalObserver = new MutationObserver(() => {
+      applyRecipeFontSize();
+    });
+    const modalIngEl = document.getElementById("modalIngredients");
+    const modalInsEl = document.getElementById("modalInstructions");
+    if (modalIngEl) recipeModalObserver.observe(modalIngEl, { childList: true, subtree: true });
+    if (modalInsEl) recipeModalObserver.observe(modalInsEl, { childList: true, subtree: true });
 
     applyRecipeFontSize();
 
