@@ -101,6 +101,11 @@
           <h2 id="modalTitle" class="text-xl font-bold text-stone-900"></h2>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
+          <div class="inline-flex items-center rounded-lg border border-stone-300 bg-white overflow-hidden" role="group" aria-label="Recipe multiplier">
+            <button id="scale1xBtn" type="button" data-scale="1" class="scale-btn px-2 py-1.5 text-xs font-semibold bg-amber-600 text-white border-r border-stone-300 transition">1x</button>
+            <button id="scale2xBtn" type="button" data-scale="2" class="scale-btn px-2 py-1.5 text-xs font-semibold bg-white text-stone-700 hover:bg-stone-100 border-r border-stone-300 transition">2x</button>
+            <button id="scale3xBtn" type="button" data-scale="3" class="scale-btn px-2 py-1.5 text-xs font-semibold bg-white text-stone-700 hover:bg-stone-100 transition">3x</button>
+          </div>
           <div class="inline-flex items-center rounded-lg border border-stone-300 bg-white overflow-hidden" role="group" aria-label="Text size">
             <button id="fontSmallerBtn" type="button" title="Smaller text" class="px-2 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 border-r border-stone-300 transition">A-</button>
             <button id="fontResetBtn" type="button" title="Default text size" class="px-2 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 border-r border-stone-300 transition">A</button>
@@ -628,7 +633,108 @@
 
     document.getElementById("fontSmallerBtn").addEventListener("click", () => {
       recipeSizeIndex = 0;
+      let recipeScale = 1;
+
+    function formatScaledNumber(val) {
+      if (!Number.isFinite(val)) return "";
+      const rounded = Math.round(val * 100) / 100;
+      const whole = Math.floor(rounded + 1e-9);
+      const frac = rounded - whole;
+      const vulgarFractions = [
+        [0.125, "1/8"],
+        [0.25, "1/4"],
+        [0.333, "1/3"],
+        [0.375, "3/8"],
+        [0.5, "1/2"],
+        [0.625, "5/8"],
+        [0.667, "2/3"],
+        [0.75, "3/4"],
+        [0.875, "7/8"]
+      ];
+      for (const [target, symbol] of vulgarFractions) {
+        if (Math.abs(frac - target) < 0.03) {
+          return whole > 0 ? `${whole} ${symbol}` : symbol;
+        }
+      }
+      if (Math.abs(1 - frac) < 0.03) {
+        return String(whole + 1);
+      }
+      return String(rounded);
+    }
+
+    function parseNumberToken(token) {
+      const clean = token.trim();
+      if (!clean) return NaN;
+      const mixedMatch = clean.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+      if (mixedMatch) {
+        return Number(mixedMatch[1]) + Number(mixedMatch[2]) / Number(mixedMatch[3]);
+      }
+      const fracMatch = clean.match(/^(\d+)\/(\d+)$/);
+      if (fracMatch) {
+        return Number(fracMatch[1]) / Number(fracMatch[2]);
+      }
+      const numVal = Number(clean);
+      return Number.isFinite(numVal) ? numVal : NaN;
+    }
+
+    function scaleIngredientLine(rawText, mult) {
+      if (mult === 1) return rawText;
+      const rangeMatch = rawText.match(/^(\s*)((?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?))\s*(?:-|to)\s*((?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?))(.*)$/i);
+      if (rangeMatch) {
+        const a = parseNumberToken(rangeMatch[2]);
+        const b = parseNumberToken(rangeMatch[3]);
+        if (!Number.isNaN(a) && !Number.isNaN(b)) {
+          return `${rangeMatch[1]}${formatScaledNumber(a * mult)}-${formatScaledNumber(b * mult)}${rangeMatch[4]}`;
+        }
+      }
+      const singleMatch = rawText.match(/^(\s*)((?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?))(.*)$/);
+      if (singleMatch) {
+        const val = parseNumberToken(singleMatch[2]);
+        if (!Number.isNaN(val)) {
+          return `${singleMatch[1]}${formatScaledNumber(val * mult)}${singleMatch[3]}`;
+        }
+      }
+      return rawText;
+    }
+
+    function applyRecipeScale() {
+      document.querySelectorAll("#modalIngredients .ingredient-text").forEach(lbl => {
+        if (!lbl.dataset.baseIngredient) {
+          lbl.dataset.baseIngredient = lbl.textContent;
+        }
+        lbl.textContent = scaleIngredientLine(lbl.dataset.baseIngredient, recipeScale);
+      });
+
+      document.querySelectorAll(".scale-btn").forEach(btn => {
+        const active = Number(btn.dataset.scale) === recipeScale;
+        btn.classList.toggle("bg-amber-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-stone-700", !active);
+      });
+
       applyRecipeFontSize();
+    }
+
+    document.querySelectorAll(".scale-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        recipeScale = Number(btn.dataset.scale) || 1;
+        applyRecipeScale();
+      });
+    });
+
+    const modalIngContainer = document.getElementById("modalIngredients");
+    if (modalIngContainer) {
+      const scaleObserver = new MutationObserver(() => {
+        modalIngContainer.querySelectorAll(".ingredient-text").forEach(lbl => {
+          lbl.dataset.baseIngredient = lbl.textContent;
+        });
+        applyRecipeScale();
+      });
+      scaleObserver.observe(modalIngContainer, { childList: true });
+    }
+
+    applyRecipeFontSize();
     });
 
     document.getElementById("fontResetBtn").addEventListener("click", () => {
