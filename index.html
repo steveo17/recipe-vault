@@ -994,5 +994,41 @@
       });
     });
   </script>
+  <script>
+    function refreshAllRecipeModalView() {
+      const mult = typeof recipeScale === "number" ? recipeScale : 1;
+      document.querySelectorAll("#modalIngredients .ingredient-text").forEach(lbl => {
+        if (!lbl.dataset.baseIngredient) {
+          lbl.dataset.baseIngredient = lbl.textContent;
+        }
+        const scaledText = typeof scaleIngredientLine === "function"
+          ? scaleIngredientLine(lbl.dataset.baseIngredient, mult)
+          : lbl.dataset.baseIngredient;
+        lbl.textContent = (typeof ingredientUnitMode === "string" && ingredientUnitMode === "grams" && typeof convertIngredientToGramsText === "function")
+          ? convertIngredientToGramsText(scaledText)
+          : scaledText;
+      });
+
+      document.querySelectorAll(".scale-btn").forEach(btn => {
+        const active = Number(btn.dataset.scale) === mult;
+        btn.classList.toggle("bg-amber-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-stone-700", !active);
+      });
+
+      if (typeof applyRecipeFontSize === "function") {
+        applyRecipeFontSize();
+      }
+    }
+
+    document.querySelectorAll(".scale-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        recipeScale = Number(btn.dataset.scale) || 1;
+        refreshAllRecipeModalView();
+      });
+    });
+  </script>
 </body>
 </html>
