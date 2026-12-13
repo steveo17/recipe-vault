@@ -101,6 +101,11 @@
           <h2 id="modalTitle" class="text-xl font-bold text-stone-900"></h2>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
+          <div class="inline-flex items-center rounded-lg border border-stone-300 bg-white overflow-hidden" role="group" aria-label="Text size">
+            <button id="fontSmallerBtn" type="button" title="Smaller text" class="px-2 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 border-r border-stone-300 transition">A-</button>
+            <button id="fontResetBtn" type="button" title="Default text size" class="px-2 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 border-r border-stone-300 transition">A</button>
+            <button id="fontLargerBtn" type="button" title="Larger text" class="px-2 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 transition">A+</button>
+          </div>
           <button id="copyRecipeBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition">
             Copy Recipe
           </button>
@@ -591,6 +596,42 @@
         btn.textContent = "Copy Recipe";
       }, 1500);
     });
+
+    const fontScaleClasses = ["text-sm", "text-base", "text-lg", "text-xl"];
+    let fontScaleIndex = 1;
+
+    function applyRecipeFontSize() {
+      const targets = [
+        document.getElementById("modalIngredients"),
+        document.getElementById("modalInstructions")
+      ];
+      targets.forEach(el => {
+        if (!el) return;
+        fontScaleClasses.forEach(cls => el.classList.remove(cls));
+        el.classList.add(fontScaleClasses[fontScaleIndex]);
+      });
+    }
+
+    document.getElementById("fontSmallerBtn").addEventListener("click", () => {
+      if (fontScaleIndex > 0) {
+        fontScaleIndex -= 1;
+        applyRecipeFontSize();
+      }
+    });
+
+    document.getElementById("fontResetBtn").addEventListener("click", () => {
+      fontScaleIndex = 1;
+      applyRecipeFontSize();
+    });
+
+    document.getElementById("fontLargerBtn").addEventListener("click", () => {
+      if (fontScaleIndex < fontScaleClasses.length - 1) {
+        fontScaleIndex += 1;
+        applyRecipeFontSize();
+      }
+    });
+
+    applyRecipeFontSize();
 
     document.getElementById("tabRecipeBtn").addEventListener("click", () => switchTab("recipe"));
     document.getElementById("tabSourceBtn").addEventListener("click", () => switchTab("source"));
