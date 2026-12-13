@@ -101,6 +101,9 @@
           <h2 id="modalTitle" class="text-xl font-bold text-stone-900"></h2>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
+          <button id="copyRecipeBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition">
+            Copy Recipe
+          </button>
           <button id="wakeLockBtn" type="button" aria-pressed="false" class="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition">
             Keep Screen Awake
           </button>
@@ -379,7 +382,7 @@
       ingList.innerHTML = ingredients.map((item, i) => `
         <li class="flex items-start gap-2.5 text-sm text-stone-800">
           <input type="checkbox" id="ing_${i}" class="ing-check mt-1 rounded border-stone-300 text-amber-600 focus:ring-amber-600" />
-          <label for="ing_${i}" class="ingredient-text cursor-pointer select-none">${escapeHtml(item)}</label>
+          <label for="ing_${i}" class="ingredient-text cursor-pointer">${escapeHtml(item)}</label>
         </li>
       `).join("");
 
@@ -563,6 +566,30 @@
       if (e.key === "Escape") {
         closeRecipeModal();
       }
+    });
+
+    document.getElementById("copyRecipeBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("copyRecipeBtn");
+      const title = document.getElementById("modalTitle")?.textContent?.trim() || "Recipe";
+      const ingredients = Array.from(document.querySelectorAll("#modalIngredients .ingredient-text"))
+        .map(el => `- ${el.textContent.trim()}`)
+        .join("\n");
+      const instructions = Array.from(document.querySelectorAll("#modalInstructions li"))
+        .map((el, idx) => `${idx + 1}. ${el.textContent.trim()}`)
+        .join("\n");
+      const payload = [title, ingredients ? `Ingredients:\n${ingredients}` : "", instructions ? `Instructions:\n${instructions}` : ""]
+        .filter(Boolean)
+        .join("\n\n");
+
+      try {
+        await navigator.clipboard.writeText(payload);
+        btn.textContent = "Copied!";
+      } catch (err) {
+        btn.textContent = "Copy Failed";
+      }
+      setTimeout(() => {
+        btn.textContent = "Copy Recipe";
+      }, 1500);
     });
 
     document.getElementById("tabRecipeBtn").addEventListener("click", () => switchTab("recipe"));
