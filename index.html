@@ -164,7 +164,13 @@
         </div>
 
         <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-stone-500 mb-3">Ingredients</h3>
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-stone-500">Ingredients</h3>
+            <div id="ingredientUnitTabs" class="inline-flex rounded-lg border border-stone-300 bg-white overflow-hidden" role="tablist" aria-label="Ingredient units">
+              <button id="ingTabOriginal" type="button" role="tab" aria-selected="true" data-unit-mode="original" class="ing-unit-tab px-2.5 py-1 text-xs font-semibold bg-amber-600 text-white transition">Original</button>
+              <button id="ingTabGrams" type="button" role="tab" aria-selected="false" data-unit-mode="grams" class="ing-unit-tab px-2.5 py-1 text-xs font-semibold bg-white text-stone-700 hover:bg-stone-100 transition">Grams</button>
+            </div>
+          </div>
           <ul id="modalIngredients" class="space-y-2"></ul>
         </div>
 
@@ -719,7 +725,142 @@
         btn.classList.toggle("text-stone-700", !active);
       });
 
-      applyRecipeFontSize();
+      let ingredientUnitMode = "original";
+
+    function parseFractionOrNumber(str) {
+      const s = str.trim();
+      const mixed = s.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+      if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+      const frac = s.match(/^(\d+)\/(\d+)$/);
+      if (frac) return Number(frac[1]) / Number(frac[2]);
+      const num = Number(s);
+      return Number.isFinite(num) ? num : NaN;
+    }
+
+    function gramsForUnit(qty, unitRaw, lineLower) {
+      const u = unitRaw.toLowerCase().replace(/\.$/, "");
+      if (u === "g" || u === "gram" || u === "grams") return qty;
+      if (u === "kg" || u === "kilogram" || u === "kilograms") return qty * 1000;
+      if (u === "mg") return qty / 1000;
+      if (u === "lb" || u === "lbs" || u === "pound" || u === "pounds") return qty * 453.592;
+      if (u === "oz" || u === "ounce" || u === "ounces") return qty * 28.3495;
+      if (u === "stick" || u === "sticks") return qty * 113.4;
+
+      if (u === "cup" || u === "cups" || u === "c") {
+        if (/brown sugar/i.test(lineLower)) return qty * 213;
+        if (/(granulated|white|caster|superfine) sugar|sugar/i.test(lineLower) && !/powdered|confectioners/i.test(lineLower)) return qty * 200;
+        if (/(powdered|confectioners|icing) sugar/i.test(lineLower)) return qty * 120;
+        if (/flour|starter|levain/i.test(lineLower)) return qty * 120;
+        if (/butter/i.test(lineLower)) return qty * 227;
+        if (/honey|maple syrup|corn syrup|molasses|malt/i.test(lineLower)) return qty * 340;
+        if (/rolled oats|oats/i.test(lineLower)) return qty * 90;
+        if (/cocoa/i.test(lineLower)) return qty * 85;
+        return qty * 236.588;
+      }
+
+      if (u === "tbsp" || u === "tbsps" || u === "tablespoon" || u === "tablespoons" || u === "t") {
+        if (/butter/i.test(lineLower)) return qty * 14.2;
+        if (/flour/i.test(lineLower)) return qty * 7.8;
+        if (/sugar/i.test(lineLower)) return qty * 12.5;
+        if (/honey|maple syrup|syrup|oil|olive oil/i.test(lineLower)) return qty * 14;
+        return qty * 14.7868;
+      }
+
+      if (u === "tsp" || u === "tsps" || u === "teaspoon" || u === "teaspoons") {
+        if (/salt/i.test(lineLower)) return qty * 6;
+        if (/baking powder/i.test(lineLower)) return qty * 4.6;
+        if (/baking soda/i.test(lineLower)) return qty * 4.8;
+        if (/yeast/i.test(lineLower)) return qty * 3.1;
+        return qty * 4.92892;
+      }
+
+      return null;
+    }
+
+    function formatGrams(gramsVal) {
+      if (!Number.isFinite(gramsVal)) return "";
+      if (gramsVal >= 100) return `${Math.round(gramsVal)}g`;
+      if (gramsVal >= 10) return `${Math.round(gramsVal * 10) / 10}g`;
+      return `${Math.round(gramsVal * 100) / 100}g`;
+    }
+
+    function convertIngredientToGramsText(text) {
+      const numPattern = "(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)";
+      const unitPattern = "(?:g|gram|grams|kg|kilograms?|mg|lb|lbs|pounds?|oz|ounces?|sticks?|cups?|c|tbsp|tbsps|tablespoons?|tsp|tsps|teaspoons?)";
+
+      const rangeRegex = new RegExp(`^(\s*)(${numPattern})\s*(?:-|to)\s*(${numPattern})\s*(${unitPattern})\b(.*)$`, "i");
+      const rangeMatch = text.match(rangeRegex);
+      if (rangeMatch) {
+        const a = parseFractionOrNumber(rangeMatch[2]);
+        const b = parseFractionOrNumber(rangeMatch[3]);
+        const gA = gramsForUnit(a, rangeMatch[4], text);
+        const gB = gramsForUnit(b, rangeMatch[4], text);
+        if (gA !== null && gB !== null) {
+          return `${rangeMatch[1]}${formatGrams(gA)}-${formatGrams(gB)}${rangeMatch[5]}`;
+        }
+      }
+
+      const singleRegex = new RegExp(`^(\s*)(${numPattern})\s*(${unitPattern})\b(.*)$`, "i");
+      const singleMatch = text.match(singleRegex);
+      if (singleMatch) {
+        const q = parseFractionOrNumber(singleMatch[2]);
+        const g = gramsForUnit(q, singleMatch[3], text);
+        if (g !== null) {
+          return `${singleMatch[1]}${formatGrams(g)}${singleMatch[4]}`;
+        }
+      }
+
+      return text;
+    }
+
+    const origScaleIngredientLine = typeof scaleIngredientLine === "function" ? scaleIngredientLine : null;
+
+    function renderIngredientsByMode() {
+      const mult = typeof recipeScale === "number" ? recipeScale : 1;
+      document.querySelectorAll("#modalIngredients .ingredient-text").forEach(lbl => {
+        if (!lbl.dataset.baseIngredient) {
+          lbl.dataset.baseIngredient = lbl.textContent;
+        }
+        const scaledOriginal = origScaleIngredientLine
+          ? origScaleIngredientLine(lbl.dataset.baseIngredient, mult)
+          : lbl.dataset.baseIngredient;
+
+        lbl.textContent = ingredientUnitMode === "grams"
+          ? convertIngredientToGramsText(scaledOriginal)
+          : scaledOriginal;
+      });
+
+      document.querySelectorAll(".ing-unit-tab").forEach(tab => {
+        const active = tab.dataset.unitMode === ingredientUnitMode;
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.classList.toggle("bg-amber-600", active);
+        tab.classList.toggle("text-white", active);
+        tab.classList.toggle("bg-white", !active);
+        tab.classList.toggle("text-stone-700", !active);
+      });
+
+      if (typeof applyRecipeFontSize === "function") {
+        applyRecipeFontSize();
+      }
+    }
+
+    document.querySelectorAll(".ing-unit-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        ingredientUnitMode = tab.dataset.unitMode || "original";
+        renderIngredientsByMode();
+      });
+    });
+
+    if (typeof applyRecipeScale === "function") {
+      const prevApplyScale = applyRecipeScale;
+      applyRecipeScale = function() {
+        prevApplyScale();
+        renderIngredientsByMode();
+      };
+    }
+
+    renderIngredientsByMode();
+    applyRecipeFontSize();
     }
 
     document.querySelectorAll(".scale-btn").forEach(btn => {
