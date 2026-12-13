@@ -1068,5 +1068,52 @@
     }
   })();
   </script>
+
+  <script>
+  // === RV_HIDE_MODAL_ON_LOAD ===
+  (() => {
+    function hideRecipeModalIfEmpty() {
+      const candidates = [
+        document.getElementById("recipeModal"),
+        document.getElementById("modalOverlay"),
+        document.getElementById("modalBackdrop"),
+        ...document.querySelectorAll("[data-recipe-modal], .recipe-modal")
+      ].filter(Boolean);
+
+      const ingList = document.getElementById("modalIngredients");
+      const hasIngredients = ingList && ingList.querySelectorAll(".ingredient-text, li").length > 0;
+
+      candidates.forEach(el => {
+        if (!hasIngredients) {
+          el.classList.add("hidden");
+          el.style.display = "none";
+          el.setAttribute("aria-hidden", "true");
+        }
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", hideRecipeModalIfEmpty, { once: true });
+    } else {
+      hideRecipeModalIfEmpty();
+    }
+
+    document.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-recipe-id], .recipe-card, .recipe-item");
+      if (!card) return;
+      const candidates = [
+        document.getElementById("recipeModal"),
+        document.getElementById("modalOverlay"),
+        document.getElementById("modalBackdrop"),
+        ...document.querySelectorAll("[data-recipe-modal], .recipe-modal")
+      ].filter(Boolean);
+      candidates.forEach(el => {
+        el.classList.remove("hidden");
+        el.style.display = "";
+        el.setAttribute("aria-hidden", "false");
+      });
+    }, true);
+  })();
+  </script>
 </body>
 </html>
