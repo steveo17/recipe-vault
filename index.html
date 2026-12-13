@@ -1036,7 +1036,8 @@
   (() => {
     let scaleMult = 1;
     let unitMode = "original";
-    let syncingDom = false;
+    let applying = false;
+    let lastSnapshot = "";
 
     const NUM_RE = "(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)";
     const UNIT_RE = "(?:g|gram|grams|kg|kilograms?|mg|lb|lbs|pounds?|oz|ounces?|sticks?|cups?|c|tbsp|tbsps|tablespoons?|tsp|tsps|teaspoons?)";
@@ -1182,6 +1183,10 @@
       return line;
     }
 
+    function getLabels() {
+      return Array.from(document.querySelectorAll("#modalIngredients .ingredient-text"));
+    }
+
     function syncControls() {
       document.querySelectorAll(".scale-btn").forEach(btn => {
         const active = Number(btn.dataset.scale) === scaleMult;
@@ -1201,22 +1206,47 @@
       });
     }
 
-    function applyIngredientsState() {
-      syncingDom = true;
+    function computeDesiredTexts() {
+      return getLabels().map(lbl => {
+        const base = lbl.dataset.rvOriginal || lbl.textContent;
+        const scaled = scaleIngredientLine(base, scaleMult);
+        return unitMode === "grams" ? convertLineToGrams(scaled) : scaled;
+      });
+    }
+
+    function applyIngredientsState(forceReset = false) {
+      if (applying) return;
+      applying = true;
       try {
-        document.querySelectorAll("#modalIngredients .ingredient-text").forEach(lbl => {
+        const labels = getLabels();
+        if (forceReset) {
+          scaleMult = 1;
+          unitMode = "original";
+          labels.forEach(lbl => {
+            delete lbl.dataset.rvOriginal;
+          });
+        }
+
+        labels.forEach(lbl => {
           if (!lbl.dataset.rvOriginal) {
             lbl.dataset.rvOriginal = lbl.textContent;
           }
-          const scaled = scaleIngredientLine(lbl.dataset.rvOriginal, scaleMult);
-          lbl.textContent = unitMode === "grams" ? convertLineToGrams(scaled) : scaled;
         });
+
+        const desired = computeDesiredTexts();
+        labels.forEach((lbl, idx) => {
+          if (lbl.textContent !== desired[idx]) {
+            lbl.textContent = desired[idx];
+          }
+        });
+
+        lastSnapshot = labels.map(l => l.textContent).join("||");
         syncControls();
         if (typeof applyRecipeFontSize === "function") {
           applyRecipeFontSize();
         }
       } finally {
-        setTimeout(() => { syncingDom = false; }, 0);
+        applying = false;
       }
     }
 
@@ -1224,36 +1254,32 @@
       const sBtn = ev.target.closest(".scale-btn");
       if (sBtn) {
         ev.preventDefault();
-        ev.stopPropagation();
         scaleMult = Number(sBtn.dataset.scale) || 1;
-        applyIngredientsState();
+        applyIngredientsState(false);
         return;
       }
 
       const uTab = ev.target.closest(".ing-unit-tab");
       if (uTab) {
         ev.preventDefault();
-        ev.stopPropagation();
         unitMode = uTab.dataset.unitMode === "grams" ? "grams" : "original";
-        applyIngredientsState();
+        applyIngredientsState(false);
       }
-    }, true);
+    });
 
     const ingList = document.getElementById("modalIngredients");
     if (ingList) {
       const observer = new MutationObserver(() => {
-        if (syncingDom) return;
-        scaleMult = 1;
-        unitMode = "original";
-        ingList.querySelectorAll(".ingredient-text").forEach(lbl => {
-          delete lbl.dataset.rvOriginal;
-        });
-        applyIngredientsState();
+        if (applying) return;
+        const currentText = getLabels().map(l => l.textContent).join("||");
+        if (currentText !== lastSnapshot) {
+          applyIngredientsState(true);
+        }
       });
-      observer.observe(ingList, { childList: true, subtree: true });
+      observer.observe(ingList, { childList: true, subtree: true, characterData: true });
     }
 
-    applyIngredientsState();
+    applyIngredientsState(false);
   })();
   </script>
 </body>
