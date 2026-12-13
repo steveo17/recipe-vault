@@ -1090,13 +1090,25 @@
         if (gA !== null && gB !== null) return `${rngM[1]}${fmtGrams(gA)}-${fmtGrams(gB)}${rngM[5]}`;
       }
 
-      const sngM = line.match(new RegExp(`^(\s*)(${NUM})\s*(${UNIT})\b(.*)$`, "i"));
+      const sngM = line.match(
+        new RegExp(`^(\s*)(${NUM})\s*(${UNIT})\b(?:\s*\([^)]*\))?(.*)$`, "i")
+      );
       if (sngM) {
         const g = toGrams(parseNum(sngM[2]), sngM[3], line);
         if (g !== null) return `${sngM[1]}${fmtGrams(g)}${sngM[4]}`;
       }
 
       return line;
+    }
+
+    function detectUnitMode(el) {
+      const explicit = (el.dataset.unitMode || el.id || "").toLowerCase();
+      if (explicit.includes("gram")) return "grams";
+      if (explicit.includes("orig")) return "original";
+      const txt = (el.textContent || "").trim().toLowerCase();
+      if (txt === "grams" || txt === "gram") return "grams";
+      if (txt === "original") return "original";
+      return null;
     }
 
     function paintButtons() {
@@ -1108,13 +1120,15 @@
         btn.classList.toggle("text-stone-700", !on);
       });
 
-      document.querySelectorAll(".ing-unit-tab").forEach(tab => {
-        const on = tab.dataset.unitMode === unitMode;
-        tab.setAttribute("aria-selected", on ? "true" : "false");
-        tab.classList.toggle("bg-amber-600", on);
-        tab.classList.toggle("text-white", on);
-        tab.classList.toggle("bg-white", !on);
-        tab.classList.toggle("text-stone-700", !on);
+      document.querySelectorAll("button, [role='tab']").forEach(el => {
+        const mode = detectUnitMode(el);
+        if (!mode) return;
+        const on = mode === unitMode;
+        el.setAttribute("aria-selected", on ? "true" : "false");
+        el.classList.toggle("bg-amber-600", on);
+        el.classList.toggle("text-white", on);
+        el.classList.toggle("bg-white", !on);
+        el.classList.toggle("text-stone-700", !on);
       });
     }
 
@@ -1147,10 +1161,14 @@
         renderList();
         return;
       }
-      const uTab = e.target.closest(".ing-unit-tab");
-      if (uTab) {
-        unitMode = uTab.dataset.unitMode === "grams" ? "grams" : "original";
-        renderList();
+
+      const candidate = e.target.closest("button, [role='tab']");
+      if (candidate) {
+        const mode = detectUnitMode(candidate);
+        if (mode) {
+          unitMode = mode;
+          renderList();
+        }
       }
     });
 
