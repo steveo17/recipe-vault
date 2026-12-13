@@ -960,18 +960,17 @@
   </script>
 
   <script>
-  // === RV_SINGLE_INGREDIENT_CONTROLLER ===
+  // === RV_CLEAN_SCALER ===
   (() => {
-    const origTextMap = new WeakMap();
-    let multiplier = 1;
-    let unitMode = "original";
-    let pendingWrites = 0;
+    const baseMap = new WeakMap();
+    let mult = 1;
+    let writing = false;
 
     const NUM = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
     const UNIT = "(?:g|gram|grams|kg|kilograms?|mg|lb|lbs|pounds?|oz|ounces?|sticks?|cups?|c|tbsp|tbsps|tablespoons?|tsp|tsps|teaspoons?)";
 
-    function parseNum(raw) {
-      const s = String(raw || "").trim();
+    function parseQty(str) {
+      const s = String(str || "").trim();
       const mix = s.match(/^(\d+)\s+(\d+)\/(\d+)$/);
       if (mix) return Number(mix[1]) + Number(mix[2]) / Number(mix[3]);
       const frac = s.match(/^(\d+)\/(\d+)$/);
@@ -980,7 +979,7 @@
       return Number.isFinite(n) ? n : NaN;
     }
 
-    function fmtNum(val) {
+    function fmtQty(val) {
       if (!Number.isFinite(val)) return "";
       const r = Math.round(val * 100) / 100;
       const w = Math.floor(r + 1e-9);
@@ -996,190 +995,76 @@
       return String(r);
     }
 
-    function scaleTok(tok, mult) {
-      const v = parseNum(tok);
-      return Number.isNaN(v) ? tok : fmtNum(v * mult);
+    function scalePart(tok, m) {
+      const v = parseQty(tok);
+      return Number.isNaN(v) ? tok : fmtQty(v * m);
     }
 
-    function scaleLine(line, mult) {
-      if (mult === 1) return line;
+    function scaleLine(line, m) {
+      if (m === 1) return line;
 
       const plusM = line.match(
         new RegExp(`^(\s*)(${NUM})(\s+(?:${UNIT})\b(?:\s*\([^)]*\))?)\s+plus\s+(${NUM})(\s+(?:rounded|heaping|packed|level)?\s*(?:${UNIT})\b)(.*)$`, "i")
       );
       if (plusM) {
-        return `${plusM[1]}${scaleTok(plusM[2], mult)}${plusM[3]} plus ${scaleTok(plusM[4], mult)}${plusM[5]}${plusM[6]}`;
+        return `${plusM[1]}${scalePart(plusM[2], m)}${plusM[3]} plus ${scalePart(plusM[4], m)}${plusM[5]}${plusM[6]}`;
       }
 
       const rngM = line.match(new RegExp(`^(\s*)(${NUM})\s*(?:-|to)\s*(${NUM})(.*)$`, "i"));
       if (rngM) {
-        return `${rngM[1]}${scaleTok(rngM[2], mult)}-${scaleTok(rngM[3], mult)}${rngM[4]}`;
+        return `${rngM[1]}${scalePart(rngM[2], m)}-${scalePart(rngM[3], m)}${rngM[4]}`;
       }
 
       const sngM = line.match(new RegExp(`^(\s*)(${NUM})(.*)$`));
       if (sngM) {
-        return `${sngM[1]}${scaleTok(sngM[2], mult)}${sngM[3]}`;
+        return `${sngM[1]}${scalePart(sngM[2], m)}${sngM[3]}`;
       }
 
       return line;
     }
 
-    function toGrams(qty, unitRaw, ctx) {
-      if (!Number.isFinite(qty)) return null;
-      const u = unitRaw.toLowerCase().replace(/\.$/, "");
-      if (["g", "gram", "grams"].includes(u)) return qty;
-      if (["kg", "kilogram", "kilograms"].includes(u)) return qty * 1000;
-      if (u === "mg") return qty / 1000;
-      if (["lb", "lbs", "pound", "pounds"].includes(u)) return qty * 453.592;
-      if (["oz", "ounce", "ounces"].includes(u)) return qty * 28.3495;
-      if (["stick", "sticks"].includes(u)) return qty * 113.4;
-
-      if (["cup", "cups", "c"].includes(u)) {
-        if (/brown sugar/i.test(ctx)) return qty * 213;
-        if (/powdered|confectioners|icing/i.test(ctx) && /sugar/i.test(ctx)) return qty * 120;
-        if (/sugar/i.test(ctx)) return qty * 200;
-        if (/flour|starter|levain/i.test(ctx)) return qty * 120;
-        if (/butter/i.test(ctx)) return qty * 227;
-        if (/honey|maple syrup|corn syrup|molasses|malt/i.test(ctx)) return qty * 340;
-        if (/oats/i.test(ctx)) return qty * 90;
-        if (/cocoa/i.test(ctx)) return qty * 85;
-        return qty * 236.588;
-      }
-
-      if (["tbsp", "tbsps", "tablespoon", "tablespoons", "t"].includes(u)) {
-        if (/butter/i.test(ctx)) return qty * 14.2;
-        if (/flour/i.test(ctx)) return qty * 7.8;
-        if (/sugar/i.test(ctx)) return qty * 12.5;
-        if (/honey|maple syrup|syrup|oil|olive oil/i.test(ctx)) return qty * 14;
-        return qty * 14.7868;
-      }
-
-      if (["tsp", "tsps", "teaspoon", "teaspoons"].includes(u)) {
-        if (/salt/i.test(ctx)) return qty * 6;
-        if (/baking powder/i.test(ctx)) return qty * 4.6;
-        if (/baking soda/i.test(ctx)) return qty * 4.8;
-        if (/yeast/i.test(ctx)) return qty * 3.1;
-        return qty * 4.92892;
-      }
-
-      return null;
-    }
-
-    function fmtGrams(g) {
-      if (!Number.isFinite(g)) return "";
-      if (g >= 100) return `${Math.round(g)}g`;
-      if (g >= 10) return `${Math.round(g * 10) / 10}g`;
-      return `${Math.round(g * 100) / 100}g`;
-    }
-
-    function convertGrams(line) {
-      const plusM = line.match(
-        new RegExp(`^(\s*)(${NUM})\s*(${UNIT})\b(?:\s*\([^)]*\))?\s+plus\s+(${NUM})\s*(?:rounded|heaping|packed|level)?\s*(${UNIT})\b(.*)$`, "i")
-      );
-      if (plusM) {
-        const g1 = toGrams(parseNum(plusM[2]), plusM[3], line);
-        const g2 = toGrams(parseNum(plusM[4]), plusM[5], line);
-        if (g1 !== null && g2 !== null) return `${plusM[1]}${fmtGrams(g1 + g2)}${plusM[6]}`;
-        if (g1 !== null) return `${plusM[1]}${fmtGrams(g1)} plus ${plusM[4]} ${plusM[5]}${plusM[6]}`;
-      }
-
-      const rngM = line.match(new RegExp(`^(\s*)(${NUM})\s*(?:-|to)\s*(${NUM})\s*(${UNIT})\b(.*)$`, "i"));
-      if (rngM) {
-        const gA = toGrams(parseNum(rngM[2]), rngM[4], line);
-        const gB = toGrams(parseNum(rngM[3]), rngM[4], line);
-        if (gA !== null && gB !== null) return `${rngM[1]}${fmtGrams(gA)}-${fmtGrams(gB)}${rngM[5]}`;
-      }
-
-      const sngM = line.match(
-        new RegExp(`^(\s*)(${NUM})\s*(${UNIT})\b(?:\s*\([^)]*\))?(.*)$`, "i")
-      );
-      if (sngM) {
-        const g = toGrams(parseNum(sngM[2]), sngM[3], line);
-        if (g !== null) return `${sngM[1]}${fmtGrams(g)}${sngM[4]}`;
-      }
-
-      return line;
-    }
-
-    function detectUnitMode(el) {
-      const explicit = (el.dataset.unitMode || el.id || "").toLowerCase();
-      if (explicit.includes("gram")) return "grams";
-      if (explicit.includes("orig")) return "original";
-      const txt = (el.textContent || "").trim().toLowerCase();
-      if (txt === "grams" || txt === "gram") return "grams";
-      if (txt === "original") return "original";
-      return null;
-    }
-
-    function paintButtons() {
+    function paintScaleButtons() {
       document.querySelectorAll(".scale-btn").forEach(btn => {
-        const on = Number(btn.dataset.scale) === multiplier;
+        const on = Number(btn.dataset.scale) === mult;
         btn.classList.toggle("bg-amber-600", on);
         btn.classList.toggle("text-white", on);
         btn.classList.toggle("bg-white", !on);
         btn.classList.toggle("text-stone-700", !on);
       });
-
-      document.querySelectorAll("button, [role='tab']").forEach(el => {
-        const mode = detectUnitMode(el);
-        if (!mode) return;
-        const on = mode === unitMode;
-        el.setAttribute("aria-selected", on ? "true" : "false");
-        el.classList.toggle("bg-amber-600", on);
-        el.classList.toggle("text-white", on);
-        el.classList.toggle("bg-white", !on);
-        el.classList.toggle("text-stone-700", !on);
-      });
     }
 
-    function renderList() {
-      pendingWrites++;
+    function applyScale() {
+      writing = true;
       try {
         document.querySelectorAll("#modalIngredients .ingredient-text").forEach(lbl => {
-          if (!origTextMap.has(lbl)) {
-            origTextMap.set(lbl, lbl.textContent);
+          if (!baseMap.has(lbl)) {
+            baseMap.set(lbl, lbl.textContent);
           }
-          const base = origTextMap.get(lbl);
-          const scaled = scaleLine(base, multiplier);
-          const next = unitMode === "grams" ? convertGrams(scaled) : scaled;
+          const next = scaleLine(baseMap.get(lbl), mult);
           if (lbl.textContent !== next) {
             lbl.textContent = next;
           }
         });
-        paintButtons();
+        paintScaleButtons();
       } finally {
-        queueMicrotask(() => {
-          pendingWrites = Math.max(0, pendingWrites - 1);
-        });
+        queueMicrotask(() => { writing = false; });
       }
     }
 
     document.addEventListener("click", (e) => {
-      const sBtn = e.target.closest(".scale-btn");
-      if (sBtn) {
-        multiplier = Number(sBtn.dataset.scale) || 1;
-        renderList();
-        return;
-      }
-
-      const candidate = e.target.closest("button, [role='tab']");
-      if (candidate) {
-        const mode = detectUnitMode(candidate);
-        if (mode) {
-          unitMode = mode;
-          renderList();
-        }
-      }
+      const btn = e.target.closest(".scale-btn");
+      if (!btn) return;
+      mult = Number(btn.dataset.scale) || 1;
+      applyScale();
     });
 
-    const ingList = document.getElementById("modalIngredients");
-    if (ingList) {
+    const list = document.getElementById("modalIngredients");
+    if (list) {
       new MutationObserver(() => {
-        if (pendingWrites > 0) return;
-        multiplier = 1;
-        unitMode = "original";
-        renderList();
-      }).observe(ingList, { childList: true });
+        if (writing) return;
+        mult = 1;
+        applyScale();
+      }).observe(list, { childList: true });
     }
   })();
   </script>
