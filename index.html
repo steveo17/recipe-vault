@@ -142,6 +142,12 @@
       </div>
 
       <div id="tabRecipeContent" class="p-6 space-y-6 flex-1">
+        <div id="ovenPreheatBanner" class="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-stone-900 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="font-bold uppercase tracking-wider text-xs text-amber-800">Oven Preheat</span>
+            <span id="ovenPreheatValue" class="font-medium text-stone-800">Checking recipe...</span>
+          </div>
+        </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-stone-50 p-3.5 rounded-xl border border-stone-200 text-xs">
           <div>
             <span class="text-stone-500 block">Prep Time</span>
@@ -777,6 +783,39 @@
     });
 
     loadRecipes();
+  </script>
+  <script>
+    function updateOvenPreheatBanner() {
+      const preheatEl = document.getElementById("ovenPreheatValue");
+      if (!preheatEl) return;
+
+      const instructionsText = Array.from(document.querySelectorAll("#modalInstructions li"))
+        .map(el => el.textContent.trim())
+        .join(" ");
+      const rawOcrText = document.getElementById("modalRawOcr")?.textContent?.trim() || "";
+      const combined = `${instructionsText} ${rawOcrText}`.trim();
+
+      const preheatMatch = combined.match(/preheat(?:\s+(?:the\s+)?oven)?(?:\s+to)?\s+(\d{2,3}\s*°?\s*[FCfc](?:\s*\([^)]+\))?)/i)
+        || combined.match(/(\d{2,3}\s*°\s*[FCfc])\s+(?:oven|preheated)/i);
+
+      if (preheatMatch) {
+        preheatEl.textContent = `Preheat oven to ${preheatMatch[1].replace(/\s+/g, " ").trim()}`;
+      } else if (/preheat/i.test(combined)) {
+        preheatEl.textContent = "Preheat oven (see instructions for exact temp)";
+      } else {
+        preheatEl.textContent = "No preheat step found";
+      }
+    }
+
+    const preheatObserver = new MutationObserver(() => {
+      updateOvenPreheatBanner();
+    });
+    const modalInstructionsNode = document.getElementById("modalInstructions");
+    const modalRawOcrNode = document.getElementById("modalRawOcr");
+    if (modalInstructionsNode) preheatObserver.observe(modalInstructionsNode, { childList: true, subtree: true, characterData: true });
+    if (modalRawOcrNode) preheatObserver.observe(modalRawOcrNode, { childList: true, subtree: true, characterData: true });
+
+    updateOvenPreheatBanner();
   </script>
 </body>
 </html>
