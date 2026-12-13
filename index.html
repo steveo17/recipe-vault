@@ -960,159 +960,169 @@
   </script>
 
   <script>
-  // === RV_CLEAN_SCALER ===
   (() => {
-    const baseMap = new WeakMap();
-    let mult = 1;
-    let writing = false;
+    const originals = new WeakMap();
+    const FRACTIONS = [
+      [0.125, "1/8"],
+      [0.25, "1/4"],
+      [0.333, "1/3"],
+      [0.375, "3/8"],
+      [0.5, "1/2"],
+      [0.625, "5/8"],
+      [0.667, "2/3"],
+      [0.75, "3/4"],
+      [0.875, "7/8"],
+    ];
 
-    const NUM = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
-    const UNIT = "(?:g|gram|grams|kg|kilograms?|mg|lb|lbs|pounds?|oz|ounces?|sticks?|cups?|c|tbsp|tbsps|tablespoons?|tsp|tsps|teaspoons?)";
+    const NUM_PATTERN = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
+    const UNIT_PATTERN = "(?:g|gram|grams|kg|kilograms?|mg|lb|lbs|pounds?|oz|ounces?|sticks?|cups?|c|tbsp|tbsps|tablespoons?|tsp|tsps|teaspoons?)";
 
-    function parseQty(str) {
-      const s = String(str || "").trim();
-      const mix = s.match(/^(\d+)\s+(\d+)\/(\d+)$/);
-      if (mix) return Number(mix[1]) + Number(mix[2]) / Number(mix[3]);
-      const frac = s.match(/^(\d+)\/(\d+)$/);
-      if (frac) return Number(frac[1]) / Number(frac[2]);
-      const n = Number(s);
-      return Number.isFinite(n) ? n : NaN;
+    const PLUS_RE = new RegExp(
+      `^(\s*)(${NUM_PATTERN})(\s+(?:${UNIT_PATTERN})\b(?:\s*\([^)]*\))?)\s+plus\s+(${NUM_PATTERN})(\s+(?:rounded|heaping|packed|level)?\s*(?:${UNIT_PATTERN})\b)(.*)$`,
+      "i"
+    );
+    const RANGE_RE = new RegExp(`^(\s*)(${NUM_PATTERN})\s*(?:-|to)\s*(${NUM_PATTERN})(.*)$`, "i");
+    const SINGLE_RE = new RegExp(`^(\s*)(${NUM_PATTERN})(.*)$`);
+
+    let currentScale = 1;
+    let isUpdatingDom = false;
+
+    function parseQuantity(raw) {
+      const text = String(raw || "").trim();
+      const mixed = text.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+      if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+
+      const fraction = text.match(/^(\d+)\/(\d+)$/);
+      if (fraction) return Number(fraction[1]) / Number(fraction[2]);
+
+      const value = Number(text);
+      return Number.isFinite(value) ? value : NaN;
     }
 
-    function fmtQty(val) {
-      if (!Number.isFinite(val)) return "";
-      const r = Math.round(val * 100) / 100;
-      const w = Math.floor(r + 1e-9);
-      const f = r - w;
-      const fracs = [
-        [0.125, "1/8"], [0.25, "1/4"], [0.333, "1/3"], [0.375, "3/8"],
-        [0.5, "1/2"], [0.625, "5/8"], [0.667, "2/3"], [0.75, "3/4"], [0.875, "7/8"]
-      ];
-      for (const [t, sym] of fracs) {
-        if (Math.abs(f - t) < 0.03) return w > 0 ? `${w} ${sym}` : sym;
+    function formatQuantity(value) {
+      if (!Number.isFinite(value)) return "";
+      const rounded = Math.round(value * 100) / 100;
+      const whole = Math.floor(rounded + 1e-9);
+      const remainder = rounded - whole;
+
+      for (const [target, label] of FRACTIONS) {
+        if (Math.abs(remainder - target) < 0.03) {
+          return whole > 0 ? `${whole} ${label}` : label;
+        }
       }
-      if (Math.abs(1 - f) < 0.03) return String(w + 1);
-      return String(r);
+      if (Math.abs(1 - remainder) < 0.03) return String(whole + 1);
+      return String(rounded);
     }
 
-    function scalePart(tok, m) {
-      const v = parseQty(tok);
-      return Number.isNaN(v) ? tok : fmtQty(v * m);
+    function scaleToken(token, factor) {
+      const parsed = parseQuantity(token);
+      return Number.isNaN(parsed) ? token : formatQuantity(parsed * factor);
     }
 
-    function scaleLine(line, m) {
-      if (m === 1) return line;
+    function scaleIngredient(line, factor) {
+      if (factor === 1) return line;
 
-      const plusM = line.match(
-        new RegExp(`^(\s*)(${NUM})(\s+(?:${UNIT})\b(?:\s*\([^)]*\))?)\s+plus\s+(${NUM})(\s+(?:rounded|heaping|packed|level)?\s*(?:${UNIT})\b)(.*)$`, "i")
-      );
-      if (plusM) {
-        return `${plusM[1]}${scalePart(plusM[2], m)}${plusM[3]} plus ${scalePart(plusM[4], m)}${plusM[5]}${plusM[6]}`;
+      const plusMatch = line.match(PLUS_RE);
+      if (plusMatch) {
+        return `${plusMatch[1]}${scaleToken(plusMatch[2], factor)}${plusMatch[3]} plus ${scaleToken(plusMatch[4], factor)}${plusMatch[5]}${plusMatch[6]}`;
       }
 
-      const rngM = line.match(new RegExp(`^(\s*)(${NUM})\s*(?:-|to)\s*(${NUM})(.*)$`, "i"));
-      if (rngM) {
-        return `${rngM[1]}${scalePart(rngM[2], m)}-${scalePart(rngM[3], m)}${rngM[4]}`;
+      const rangeMatch = line.match(RANGE_RE);
+      if (rangeMatch) {
+        return `${rangeMatch[1]}${scaleToken(rangeMatch[2], factor)}-${scaleToken(rangeMatch[3], factor)}${rangeMatch[4]}`;
       }
 
-      const sngM = line.match(new RegExp(`^(\s*)(${NUM})(.*)$`));
-      if (sngM) {
-        return `${sngM[1]}${scalePart(sngM[2], m)}${sngM[3]}`;
+      const singleMatch = line.match(SINGLE_RE);
+      if (singleMatch) {
+        return `${singleMatch[1]}${scaleToken(singleMatch[2], factor)}${singleMatch[3]}`;
       }
 
       return line;
     }
 
-    function paintScaleButtons() {
-      document.querySelectorAll(".scale-btn").forEach(btn => {
-        const on = Number(btn.dataset.scale) === mult;
-        btn.classList.toggle("bg-amber-600", on);
-        btn.classList.toggle("text-white", on);
-        btn.classList.toggle("bg-white", !on);
-        btn.classList.toggle("text-stone-700", !on);
+    function getModalContainers() {
+      return [
+        document.getElementById("recipeModal"),
+        document.getElementById("modalOverlay"),
+        document.getElementById("modalBackdrop"),
+        ...document.querySelectorAll("[data-recipe-modal], .recipe-modal"),
+      ].filter(Boolean);
+    }
+
+    function setModalVisibility(open) {
+      getModalContainers().forEach((el) => {
+        el.classList.toggle("hidden", !open);
+        el.style.display = open ? "" : "none";
+        el.setAttribute("aria-hidden", open ? "false" : "true");
       });
     }
 
-    function applyScale() {
-      writing = true;
+    function syncScaleButtons() {
+      document.querySelectorAll(".scale-btn").forEach((btn) => {
+        const active = Number(btn.dataset.scale) === currentScale;
+        btn.classList.toggle("bg-amber-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-stone-700", !active);
+      });
+    }
+
+    function renderIngredients() {
+      isUpdatingDom = true;
       try {
-        document.querySelectorAll("#modalIngredients .ingredient-text").forEach(lbl => {
-          if (!baseMap.has(lbl)) {
-            baseMap.set(lbl, lbl.textContent);
+        document.querySelectorAll("#modalIngredients .ingredient-text").forEach((el) => {
+          if (!originals.has(el)) {
+            originals.set(el, el.textContent);
           }
-          const next = scaleLine(baseMap.get(lbl), mult);
-          if (lbl.textContent !== next) {
-            lbl.textContent = next;
+          const nextText = scaleIngredient(originals.get(el), currentScale);
+          if (el.textContent !== nextText) {
+            el.textContent = nextText;
           }
         });
-        paintScaleButtons();
+        syncScaleButtons();
       } finally {
-        queueMicrotask(() => { writing = false; });
+        queueMicrotask(() => {
+          isUpdatingDom = false;
+        });
       }
     }
 
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest(".scale-btn");
-      if (!btn) return;
-      mult = Number(btn.dataset.scale) || 1;
-      applyScale();
+    function initModalState() {
+      const list = document.getElementById("modalIngredients");
+      const hasContent = Boolean(list && list.querySelectorAll(".ingredient-text, li").length > 0);
+      if (!hasContent) {
+        setModalVisibility(false);
+      }
+    }
+
+    document.addEventListener("click", (event) => {
+      const scaleBtn = event.target.closest(".scale-btn");
+      if (scaleBtn) {
+        currentScale = Number(scaleBtn.dataset.scale) || 1;
+        renderIngredients();
+        return;
+      }
+
+      const recipeCard = event.target.closest("[data-recipe-id], .recipe-card, .recipe-item");
+      if (recipeCard) {
+        setModalVisibility(true);
+      }
     });
 
-    const list = document.getElementById("modalIngredients");
-    if (list) {
+    const ingredientList = document.getElementById("modalIngredients");
+    if (ingredientList) {
       new MutationObserver(() => {
-        if (writing) return;
-        mult = 1;
-        applyScale();
-      }).observe(list, { childList: true });
-    }
-  })();
-  </script>
-
-  <script>
-  // === RV_HIDE_MODAL_ON_LOAD ===
-  (() => {
-    function hideRecipeModalIfEmpty() {
-      const candidates = [
-        document.getElementById("recipeModal"),
-        document.getElementById("modalOverlay"),
-        document.getElementById("modalBackdrop"),
-        ...document.querySelectorAll("[data-recipe-modal], .recipe-modal")
-      ].filter(Boolean);
-
-      const ingList = document.getElementById("modalIngredients");
-      const hasIngredients = ingList && ingList.querySelectorAll(".ingredient-text, li").length > 0;
-
-      candidates.forEach(el => {
-        if (!hasIngredients) {
-          el.classList.add("hidden");
-          el.style.display = "none";
-          el.setAttribute("aria-hidden", "true");
-        }
-      });
+        if (isUpdatingDom) return;
+        currentScale = 1;
+        renderIngredients();
+      }).observe(ingredientList, { childList: true });
     }
 
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", hideRecipeModalIfEmpty, { once: true });
+      document.addEventListener("DOMContentLoaded", initModalState, { once: true });
     } else {
-      hideRecipeModalIfEmpty();
+      initModalState();
     }
-
-    document.addEventListener("click", (e) => {
-      const card = e.target.closest("[data-recipe-id], .recipe-card, .recipe-item");
-      if (!card) return;
-      const candidates = [
-        document.getElementById("recipeModal"),
-        document.getElementById("modalOverlay"),
-        document.getElementById("modalBackdrop"),
-        ...document.querySelectorAll("[data-recipe-modal], .recipe-modal")
-      ].filter(Boolean);
-      candidates.forEach(el => {
-        el.classList.remove("hidden");
-        el.style.display = "";
-        el.setAttribute("aria-hidden", "false");
-      });
-    }, true);
   })();
   </script>
 </body>
