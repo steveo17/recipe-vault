@@ -925,39 +925,6 @@
 
     loadRecipes();
   </script>
-  <script>
-    function updateOvenPreheatBanner() {
-      const preheatEl = document.getElementById("ovenPreheatValue");
-      if (!preheatEl) return;
-
-      const instructionsText = Array.from(document.querySelectorAll("#modalInstructions li"))
-        .map(el => el.textContent.trim())
-        .join(" ");
-      const rawOcrText = document.getElementById("modalRawOcr")?.textContent?.trim() || "";
-      const combined = `${instructionsText} ${rawOcrText}`.trim();
-
-      const preheatMatch = combined.match(/preheat(?:\s+(?:the\s+)?oven)?(?:\s+to)?\s+(\d{2,3}\s*°?\s*[FCfc](?:\s*\([^)]+\))?)/i)
-        || combined.match(/(\d{2,3}\s*°\s*[FCfc])\s+(?:oven|preheated)/i);
-
-      if (preheatMatch) {
-        preheatEl.textContent = `Preheat oven to ${preheatMatch[1].replace(/\s+/g, " ").trim()}`;
-      } else if (/preheat/i.test(combined)) {
-        preheatEl.textContent = "Preheat oven (see instructions for exact temp)";
-      } else {
-        preheatEl.textContent = "No preheat step found";
-      }
-    }
-
-    const preheatObserver = new MutationObserver(() => {
-      updateOvenPreheatBanner();
-    });
-    const modalInstructionsNode = document.getElementById("modalInstructions");
-    const modalRawOcrNode = document.getElementById("modalRawOcr");
-    if (modalInstructionsNode) preheatObserver.observe(modalInstructionsNode, { childList: true, subtree: true, characterData: true });
-    if (modalRawOcrNode) preheatObserver.observe(modalRawOcrNode, { childList: true, subtree: true, characterData: true });
-
-    updateOvenPreheatBanner();
-  </script>
 
   <script>
   (() => {
@@ -978,11 +945,11 @@
     const UNIT_PATTERN = "(?:g|gram|grams|kg|kilograms?|mg|lb|lbs|pounds?|oz|ounces?|sticks?|cups?|c|tbsp|tbsps|tablespoons?|tsp|tsps|teaspoons?)";
 
     const PLUS_RE = new RegExp(
-      `^(\s*)(${NUM_PATTERN})(\s+(?:${UNIT_PATTERN})\b(?:\s*\([^)]*\))?)\s+plus\s+(${NUM_PATTERN})(\s+(?:rounded|heaping|packed|level)?\s*(?:${UNIT_PATTERN})\b)(.*)$`,
+      `^(\\s*)(${NUM_PATTERN})(\\s+(?:${UNIT_PATTERN})\\b(?:\\s*\\([^)]*\\))?)\\s+plus\\s+(${NUM_PATTERN})(\\s+(?:rounded|heaping|packed|level)?\\s*(?:${UNIT_PATTERN})\\b)(.*)$`,
       "i"
     );
-    const RANGE_RE = new RegExp(`^(\s*)(${NUM_PATTERN})\s*(?:-|to)\s*(${NUM_PATTERN})(.*)$`, "i");
-    const SINGLE_RE = new RegExp(`^(\s*)(${NUM_PATTERN})(.*)$`);
+    const RANGE_RE = new RegExp(`^(\\s*)(${NUM_PATTERN})\\s*(?:-|to)\\s*(${NUM_PATTERN})(.*)$`, "i");
+    const SINGLE_RE = new RegExp(`^(\\s*)(${NUM_PATTERN})(.*)$`);
 
     let currentScale = 1;
     let isUpdatingDom = false;
@@ -1040,6 +1007,29 @@
       return line;
     }
 
+    function updateOvenPreheatBanner() {
+      const preheatEl = document.getElementById("ovenPreheatValue");
+      if (!preheatEl) return;
+
+      const instructionsText = Array.from(document.querySelectorAll("#modalInstructions li"))
+        .map((el) => el.textContent.trim())
+        .join(" ");
+      const rawOcrText = document.getElementById("modalRawOcr")?.textContent?.trim() || "";
+      const combined = `${instructionsText} ${rawOcrText}`.trim();
+
+      const preheatMatch =
+        combined.match(/preheat(?:\s+(?:the\s+)?oven)?(?:\s+to)?\s+(\d{2,3}\s*°?\s*[FCfc](?:\s*\([^)]+\))?)/i) ||
+        combined.match(/(\d{2,3}\s*°\s*[FCfc])\s+(?:oven|preheated)/i);
+
+      if (preheatMatch) {
+        preheatEl.textContent = `Preheat oven to ${preheatMatch[1].replace(/\s+/g, " ").trim()}`;
+      } else if (/preheat/i.test(combined)) {
+        preheatEl.textContent = "Preheat oven (see instructions for exact temp)";
+      } else {
+        preheatEl.textContent = "No preheat step found";
+      }
+    }
+
     function getModalContainers() {
       return [
         document.getElementById("recipeModal"),
@@ -1093,6 +1083,7 @@
       if (!hasContent) {
         setModalVisibility(false);
       }
+      updateOvenPreheatBanner();
     }
 
     document.addEventListener("click", (event) => {
@@ -1115,6 +1106,7 @@
         if (isUpdatingDom) return;
         currentScale = 1;
         renderIngredients();
+        updateOvenPreheatBanner();
       }).observe(ingredientList, { childList: true });
     }
 
