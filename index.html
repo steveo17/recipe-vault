@@ -1228,5 +1228,248 @@
     renderScaledAndConverted();
   })();
   </script>
+
+  <script>
+  // === RV_PLUS_AWARE_SCALE_AND_GRAMS ===
+  (() => {
+    let rvScale = 1;
+    let rvUnitMode = "original";
+    let rvBusy = false;
+
+    const NUM_PAT = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
+    const UNIT_PAT = "(?:g|gram|grams|kg|kilograms?|mg|lb|lbs|pounds?|oz|ounces?|sticks?|cups?|c|tbsp|tbsps|tablespoons?|tsp|tsps|teaspoons?)";
+
+    function rvParseQty(str) {
+      const s = str.trim();
+      const mix = s.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+      if (mix) return Number(mix[1]) + Number(mix[2]) / Number(mix[3]);
+      const frac = s.match(/^(\d+)\/(\d+)$/);
+      if (frac) return Number(frac[1]) / Number(frac[2]);
+      const n = Number(s);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function rvFormatQty(n) {
+      if (!Number.isFinite(n)) return "";
+      const r = Math.round(n * 100) / 100;
+      const w = Math.floor(r + 1e-9);
+      const f = r - w;
+      const fracs = [
+        [0.125, "1/8"], [0.25, "1/4"], [0.333, "1/3"], [0.375, "3/8"],
+        [0.5, "1/2"], [0.625, "5/8"], [0.667, "2/3"], [0.75, "3/4"], [0.875, "7/8"]
+      ];
+      for (const [val, sym] of fracs) {
+        if (Math.abs(f - val) < 0.03) return w > 0 ? `${w} ${sym}` : sym;
+      }
+      if (Math.abs(1 - f) < 0.03) return String(w + 1);
+      return String(r);
+    }
+
+    function rvScaleNumberStr(numStr, mult) {
+      const v = rvParseQty(numStr);
+      if (Number.isNaN(v)) return numStr;
+      return rvFormatQty(v * mult);
+    }
+
+    function rvScaleLine(line, mult) {
+      if (mult === 1) return line;
+
+      const plusRegex = new RegExp(
+        `^(\s*)(${NUM_PAT})(\s+(?:${UNIT_PAT})\b(?:\s*\([^)]*\))?)\s+plus\s+(${NUM_PAT})(\s+(?:rounded|heaping|packed|level)?\s*(?:${UNIT_PAT})\b)(.*)$`,
+        "i"
+      );
+      const plusMatch = line.match(plusRegex);
+      if (plusMatch) {
+        const lead = plusMatch[1];
+        const q1 = rvScaleNumberStr(plusMatch[2], mult);
+        const u1 = plusMatch[3];
+        const q2 = rvScaleNumberStr(plusMatch[4], mult);
+        const u2 = plusMatch[5];
+        const rest = plusMatch[6];
+        return `${lead}${q1}${u1} plus ${q2}${u2}${rest}`;
+      }
+
+      const rangeRegex = new RegExp(`^(\s*)(${NUM_PAT})\s*(?:-|to)\s*(${NUM_PAT})(.*)$`, "i");
+      const rangeMatch = line.match(rangeRegex);
+      if (rangeMatch) {
+        return `${rangeMatch[1]}${rvScaleNumberStr(rangeMatch[2], mult)}-${rvScaleNumberStr(rangeMatch[3], mult)}${rangeMatch[4]}`;
+      }
+
+      const singleRegex = new RegExp(`^(\s*)(${NUM_PAT})(.*)$`);
+      const singleMatch = line.match(singleRegex);
+      if (singleMatch) {
+        return `${singleMatch[1]}${rvScaleNumberStr(singleMatch[2], mult)}${singleMatch[3]}`;
+      }
+
+      return line;
+    }
+
+    function rvUnitToGrams(qty, unitRaw, ctx) {
+      const u = unitRaw.toLowerCase().replace(/\.$/, "");
+      if (["g", "gram", "grams"].includes(u)) return qty;
+      if (["kg", "kilogram", "kilograms"].includes(u)) return qty * 1000;
+      if (u === "mg") return qty / 1000;
+      if (["lb", "lbs", "pound", "pounds"].includes(u)) return qty * 453.592;
+      if (["oz", "ounce", "ounces"].includes(u)) return qty * 28.3495;
+      if (["stick", "sticks"].includes(u)) return qty * 113.4;
+
+      if (["cup", "cups", "c"].includes(u)) {
+        if (/brown sugar/i.test(ctx)) return qty * 213;
+        if (/powdered|confectioners|icing/i.test(ctx) && /sugar/i.test(ctx)) return qty * 120;
+        if (/sugar/i.test(ctx)) return qty * 200;
+        if (/flour|starter|levain/i.test(ctx)) return qty * 120;
+        if (/butter/i.test(ctx)) return qty * 227;
+        if (/honey|maple syrup|corn syrup|molasses|malt/i.test(ctx)) return qty * 340;
+        if (/oats/i.test(ctx)) return qty * 90;
+        if (/cocoa/i.test(ctx)) return qty * 85;
+        return qty * 236.588;
+      }
+
+      if (["tbsp", "tbsps", "tablespoon", "tablespoons", "t"].includes(u)) {
+        if (/butter/i.test(ctx)) return qty * 14.2;
+        if (/flour/i.test(ctx)) return qty * 7.8;
+        if (/sugar/i.test(ctx)) return qty * 12.5;
+        if (/honey|maple syrup|syrup|oil|olive oil/i.test(ctx)) return qty * 14;
+        return qty * 14.7868;
+      }
+
+      if (["tsp", "tsps", "teaspoon", "teaspoons"].includes(u)) {
+        if (/salt/i.test(ctx)) return qty * 6;
+        if (/baking powder/i.test(ctx)) return qty * 4.6;
+        if (/baking soda/i.test(ctx)) return qty * 4.8;
+        if (/yeast/i.test(ctx)) return qty * 3.1;
+        return qty * 4.92892;
+      }
+
+      return null;
+    }
+
+    function rvFmtGrams(g) {
+      if (!Number.isFinite(g)) return "";
+      if (g >= 100) return `${Math.round(g)}g`;
+      if (g >= 10) return `${Math.round(g * 10) / 10}g`;
+      return `${Math.round(g * 100) / 100}g`;
+    }
+
+    function rvConvertLineToGrams(line) {
+      const plusRegex = new RegExp(
+        `^(\s*)(${NUM_PAT})\s*(${UNIT_PAT})\b(?:\s*\([^)]*\))?\s+plus\s+(${NUM_PAT})\s*(?:rounded|heaping|packed|level)?\s*(${UNIT_PAT})\b(.*)$`,
+        "i"
+      );
+      const plusMatch = line.match(plusRegex);
+      if (plusMatch) {
+        const lead = plusMatch[1];
+        const q1 = rvParseQty(plusMatch[2]);
+        const u1 = plusMatch[3];
+        const q2 = rvParseQty(plusMatch[4]);
+        const u2 = plusMatch[5];
+        const rest = plusMatch[6];
+        const g1 = rvUnitToGrams(q1, u1, line);
+        const g2 = rvUnitToGrams(q2, u2, line);
+        if (g1 !== null && g2 !== null) {
+          return `${lead}${rvFmtGrams(g1 + g2)}${rest}`;
+        }
+        if (g1 !== null) {
+          return `${lead}${rvFmtGrams(g1)} plus ${plusMatch[4]} ${u2}${rest}`;
+        }
+      }
+
+      const rangeRegex = new RegExp(`^(\s*)(${NUM_PAT})\s*(?:-|to)\s*(${NUM_PAT})\s*(${UNIT_PAT})\b(.*)$`, "i");
+      const rangeMatch = line.match(rangeRegex);
+      if (rangeMatch) {
+        const a = rvParseQty(rangeMatch[2]);
+        const b = rvParseQty(rangeMatch[3]);
+        const gA = rvUnitToGrams(a, rangeMatch[4], line);
+        const gB = rvUnitToGrams(b, rangeMatch[4], line);
+        if (gA !== null && gB !== null) {
+          return `${rangeMatch[1]}${rvFmtGrams(gA)}-${rvFmtGrams(gB)}${rangeMatch[5]}`;
+        }
+      }
+
+      const singleRegex = new RegExp(`^(\s*)(${NUM_PAT})\s*(${UNIT_PAT})\b(.*)$`, "i");
+      const singleMatch = line.match(singleRegex);
+      if (singleMatch) {
+        const q = rvParseQty(singleMatch[2]);
+        const g = rvUnitToGrams(q, singleMatch[3], line);
+        if (g !== null) {
+          return `${singleMatch[1]}${rvFmtGrams(g)}${singleMatch[4]}`;
+        }
+      }
+
+      return line;
+    }
+
+    function rvPaintButtons() {
+      document.querySelectorAll(".scale-btn").forEach(btn => {
+        const active = Number(btn.dataset.scale) === rvScale;
+        btn.classList.toggle("bg-amber-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-stone-700", !active);
+      });
+      document.querySelectorAll(".ing-unit-tab").forEach(tab => {
+        const active = tab.dataset.unitMode === rvUnitMode;
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.classList.toggle("bg-amber-600", active);
+        tab.classList.toggle("text-white", active);
+        tab.classList.toggle("bg-white", !active);
+        tab.classList.toggle("text-stone-700", !active);
+      });
+    }
+
+    function rvApplyAll() {
+      rvBusy = true;
+      try {
+        document.querySelectorAll("#modalIngredients .ingredient-text").forEach(lbl => {
+          if (!lbl.dataset.rvBaseLine) {
+            lbl.dataset.rvBaseLine = lbl.textContent;
+          }
+          const scaled = rvScaleLine(lbl.dataset.rvBaseLine, rvScale);
+          lbl.textContent = rvUnitMode === "grams" ? rvConvertLineToGrams(scaled) : scaled;
+        });
+        rvPaintButtons();
+        if (typeof applyRecipeFontSize === "function") {
+          applyRecipeFontSize();
+        }
+      } finally {
+        setTimeout(() => { rvBusy = false; }, 0);
+      }
+    }
+
+    document.addEventListener("click", (ev) => {
+      const sBtn = ev.target.closest(".scale-btn");
+      if (sBtn) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        rvScale = Number(sBtn.dataset.scale) || 1;
+        rvApplyAll();
+        return;
+      }
+      const uTab = ev.target.closest(".ing-unit-tab");
+      if (uTab) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        rvUnitMode = uTab.dataset.unitMode === "grams" ? "grams" : "original";
+        rvApplyAll();
+      }
+    }, true);
+
+    const ingContainer = document.getElementById("modalIngredients");
+    if (ingContainer) {
+      const mo = new MutationObserver(() => {
+        if (rvBusy) return;
+        rvScale = 1;
+        rvUnitMode = "original";
+        ingContainer.querySelectorAll(".ingredient-text").forEach(lbl => {
+          delete lbl.dataset.rvBaseLine;
+        });
+        rvApplyAll();
+      });
+      mo.observe(ingContainer, { childList: true, subtree: true });
+    }
+
+    rvApplyAll();
+  })();
+  </script>
 </body>
 </html>
